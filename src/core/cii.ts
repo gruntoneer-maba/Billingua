@@ -3,6 +3,7 @@ import { FORMATS, type FormatId } from './formats';
 import { emptyInvoice, emptyLine, emptyParty, type Invoice, type Party, type VatCategory } from './model';
 import type { Stated } from './rules';
 import { all, at, attr, el, kids, numVal, serialize, val, type XNode } from './xml';
+import { T } from '../i18n';
 
 const NS = {
   rsm: 'urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100',
@@ -297,7 +298,7 @@ export function fromCII(doc: Document): { invoice: Invoice; customization: strin
     creditorId: val(st, 'CreditorReferenceID'),
     debitedAccount: val(pm, 'PayerPartyDebtorFinancialAccount/IBANID'),
   };
-  if (all(st, 'SpecifiedTradeSettlementPaymentMeans').length > 1) warnings.push('Only the first payment method was imported.');
+  if (all(st, 'SpecifiedTradeSettlementPaymentMeans').length > 1) warnings.push(T('Only the first payment method was imported.'));
   inv.allowancesCharges = kids(st, 'SpecifiedTradeAllowanceCharge').map((a) => ({
     charge: val(a, 'ChargeIndicator/Indicator') === 'true',
     amount: numVal(a, 'ActualAmount'),
@@ -310,7 +311,7 @@ export function fromCII(doc: Document): { invoice: Invoice; customization: strin
     .filter((c) => val(c, 'ExemptionReason') || val(c, 'ExemptionReasonCode'))
     .map((c) => ({ category: val(c, 'CategoryCode') as VatCategory, reason: val(c, 'ExemptionReason'), code: val(c, 'ExemptionReasonCode') }));
   inv.prepaid = numVal(st, 'SpecifiedTradeSettlementHeaderMonetarySummation/TotalPrepaidAmount');
-  if (numVal(st, 'SpecifiedTradeSettlementHeaderMonetarySummation/RoundingAmount')) warnings.push('A payable rounding amount was dropped.');
+  if (numVal(st, 'SpecifiedTradeSettlementHeaderMonetarySummation/RoundingAmount')) warnings.push(T('A payable rounding amount was dropped.'));
   inv.lines = kids(tx, 'IncludedSupplyChainTradeLineItem').map((l, i) => {
     const line = emptyLine(i + 1);
     const base = numVal(l, 'SpecifiedLineTradeAgreement/NetPriceProductTradePrice/BasisQuantity') || 1;
@@ -330,7 +331,7 @@ export function fromCII(doc: Document): { invoice: Invoice; customization: strin
     line.allowanceReason = val(acs[0], 'Reason');
     line.vatCategory = (val(s, 'ApplicableTradeTax/CategoryCode') || 'S') as VatCategory;
     line.vatRate = numVal(s, 'ApplicableTradeTax/RateApplicablePercent');
-    if (base !== 1) warnings.push(`Line ${line.id}: price per ${base} units converted to a unit price.`);
+    if (base !== 1) warnings.push(T('Line {n}: price per {base} units converted to a unit price.', { n: line.id, base }));
     return line;
   });
   inv.attachments = all(ag, 'AdditionalReferencedDocument')

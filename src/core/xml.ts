@@ -1,4 +1,5 @@
 /** Minimal XML writing and reading helpers. Writing builds a tree and serialises it; empty elements are dropped. */
+import { T } from '../i18n';
 
 export interface XNode {
   name: string;
@@ -68,7 +69,7 @@ export function serialize(root: XNode): string {
 export function parseXml(text: string): Document {
   const doc = new DOMParser().parseFromString(text.replace(/^\uFEFF/, ''), 'application/xml');
   const err = doc.getElementsByTagName('parsererror')[0];
-  if (err || !doc.documentElement) throw new Error(`This file is not well-formed XML${err?.textContent ? `: ${err.textContent.split('\n')[0]}` : ''}`);
+  if (err || !doc.documentElement) throw new Error(T('This file is not well-formed XML') + (err?.textContent ? `: ${err.textContent.split('\n')[0]}` : ''));
   return doc;
 }
 

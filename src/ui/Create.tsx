@@ -8,11 +8,15 @@ import { check, type Issue } from '../core/rules';
 import { SAMPLES } from '../core/samples';
 import { downloadPdf, downloadXml } from '../export';
 import { freshInvoice, listEntries, loadDraft, loadProfile, newId, nextNumber, putEntry, saveDraft, saveProfile, type Draft } from '../state';
+import { countryLabel, N, T } from '../i18n';
 import { Area, Dialog, Field, getPath, Group, NumField, Select, setPath, toast } from './kit';
 import { Paper } from './Paper';
 
-const countryOpts = [{ value: '', label: 'Choose…' }, ...COUNTRIES.map((c) => ({ value: c.code, label: c.name }))];
-const easOpts = [{ value: '', label: 'Choose…' }, ...EAS.map((e) => ({ value: e.code, label: `${e.label} (${e.code})` }))];
+const countryOpts = () => [
+  { value: '', label: T('Choose…') },
+  ...COUNTRIES.map((c) => ({ value: c.code, label: countryLabel(c.code, c.name) })).sort((a, b) => a.label.localeCompare(b.label)),
+];
+const easOpts = () => [{ value: '', label: T('Choose…') }, ...EAS.map((e) => ({ value: e.code, label: `${T(e.label)} (${e.code})` }))];
 const VAT_RATES: Record<string, number[]> = {
   AT: [20, 13, 10], BE: [21, 12, 6], BG: [20, 9], CH: [8.1, 3.8, 2.6], CY: [19, 9, 5], CZ: [21, 12], DE: [19, 7], DK: [25], EE: [24, 13, 9], ES: [21, 10, 4],
   FI: [25.5, 14, 10], FR: [20, 10, 5.5, 2.1], GB: [20, 5], GR: [24, 13, 6], HR: [25, 13, 5], HU: [27, 18, 5], IE: [23, 13.5, 9], IT: [22, 10, 5, 4],
@@ -122,9 +126,9 @@ export function Create() {
         origin: 'created',
       });
       if (!draft.entryId) setDraft((d) => ({ ...d, entryId: id }));
-      toast(errors.length ? 'Downloaded (with problems) and saved to your library' : 'Downloaded and saved to your library');
+      toast(errors.length ? T('Downloaded (with problems) and saved to your library') : T('Downloaded and saved to your library'));
     } catch (e) {
-      toast(`Could not create the file: ${(e as Error).message}`);
+      toast(T('Could not create the file: {error}', { error: (e as Error).message }));
     } finally {
       setBusy(false);
     }
@@ -161,13 +165,13 @@ export function Create() {
 
   function rememberMe() {
     saveProfile({ seller: clone(inv.seller), payment: { ...clone(inv.payment), reference: '' }, lang, format });
-    toast('Your details will be pre-filled on new invoices (stored only on this device).');
+    toast(T('Your details will be pre-filled on new invoices (stored only on this device).'));
   }
 
   const stamp = (
     <div class={`stamp ${errors.length ? 'bad' : 'ok'}`} role="status">
       <strong>{fmt.short}</strong>
-      <span>{errors.length ? `${errors.length} ${errors.length === 1 ? 'thing' : 'things'} to fix` : 'Ready to send'}</span>
+      <span>{errors.length ? N(errors.length, '{n} thing to fix', '{n} things to fix') : T('Ready to send')}</span>
     </div>
   );
 
@@ -176,29 +180,29 @@ export function Create() {
       <div class="toolbar">
         <div class="tb-left">
           <button class="btn ghost" onClick={() => newInvoice()}>
-            New invoice
+            {T('New invoice')}
           </button>
           <button class="btn ghost" onClick={() => setDialog('samples')}>
-            Try an example
+            {T('Try an example')}
           </button>
         </div>
         <div class="tb-right">
           {fmt.pdf ? (
             <>
               <button class="btn primary" disabled={busy} onClick={() => doExport('pdf')}>
-                Download PDF e-invoice
+                {T('Download PDF e-invoice')}
               </button>
               <button class="btn" disabled={busy} onClick={() => doExport('xml')}>
-                Download XML
+                {T('Download XML')}
               </button>
             </>
           ) : (
             <>
               <button class="btn primary" disabled={busy} onClick={() => doExport('xml')}>
-                Download {fmt.short} XML
+                {T('Download {format} XML', { format: fmt.short })}
               </button>
-              <button class="btn" disabled={busy} onClick={() => doExport('pdf')} title="A readable PDF for your records. The XML is the legal e-invoice.">
-                PDF copy
+              <button class="btn" disabled={busy} onClick={() => doExport('pdf')} title={T('A readable PDF for your records. The XML is the legal e-invoice.')}>
+                {T('PDF copy')}
               </button>
             </>
           )}
@@ -206,68 +210,68 @@ export function Create() {
       </div>
       <div class="panebar" role="tablist">
         <button role="tab" aria-selected={pane === 'edit'} class={pane === 'edit' ? 'on' : ''} onClick={() => setPane('edit')}>
-          Edit {errors.length ? <span class="badge">{errors.length}</span> : null}
+          {T('Edit')} {errors.length ? <span class="badge">{errors.length}</span> : null}
         </button>
         <button role="tab" aria-selected={pane === 'preview'} class={pane === 'preview' ? 'on' : ''} onClick={() => setPane('preview')}>
-          Preview
+          {T('Preview')}
         </button>
       </div>
 
       <div class="panes">
         <form class="editor" onSubmit={(e) => e.preventDefault()} autoComplete="off">
-          <Group id="g-format" title="Format" summary={fmt.label}>
-            <div class="fmts wide" role="radiogroup" aria-label="E-invoice format">
+          <Group id="g-format" title={T('Format')} summary={fmt.label}>
+            <div class="fmts wide" role="radiogroup" aria-label={T('E-invoice format')}>
               {FORMAT_LIST.map((f) => (
                 <label class={`fmt${f.id === format ? ' on' : ''}`}>
                   <input type="radio" name="format" checked={f.id === format} onChange={() => setDraft((d) => ({ ...d, format: f.id as FormatId }))} />
                   <span>
                     <strong>{f.label}</strong>
-                    <small>{f.blurb}</small>
-                    <small class="where">Used in: {f.where}</small>
+                    <small>{T(f.blurb)}</small>
+                    <small class="where">{T('Used in: {where}', { where: T(f.where) })}</small>
                   </span>
                 </label>
               ))}
             </div>
-            <Select label="Language printed on the invoice" path="lang" value={lang} onChange={(_, v) => setDraft((d) => ({ ...d, lang: v as Lang }))} options={LANGS.map((l) => ({ value: l.code, label: l.name }))} />
+            <Select label={T('Language printed on the invoice')} path="lang" value={lang} onChange={(_, v) => setDraft((d) => ({ ...d, lang: v as Lang }))} options={LANGS.map((l) => ({ value: l.code, label: l.name }))} />
           </Group>
 
-          <Group id="g-details" title="Invoice details" summary={[inv.number, inv.issueDate].filter(Boolean).join(' · ')} badge={badge('g-details')} open>
-            <Select label="Document type" path="typeCode" value={inv.typeCode} onChange={setS} options={TYPE_CODES.map((x) => ({ value: x.code, label: x.label }))} error={errFor('typeCode')} />
-            <Field label="Invoice number" path="number" value={inv.number} onChange={setS} required={req('number')} error={errFor('number')} placeholder="e.g. 2026-042" />
-            <Field label="Invoice date" type="date" path="issueDate" value={inv.issueDate} onChange={setS} error={errFor('issueDate')} />
-            <Select label="Currency" path="currency" value={inv.currency} onChange={setS} options={CURRENCIES.map((c) => ({ value: c, label: c }))} error={errFor('currency')} />
+          <Group id="g-details" title={T('Invoice details')} summary={[inv.number, inv.issueDate].filter(Boolean).join(' · ')} badge={badge('g-details')} open>
+            <Select label={T('Document type')} path="typeCode" value={inv.typeCode} onChange={setS} options={TYPE_CODES.map((x) => ({ value: x.code, label: T(x.label) }))} error={errFor('typeCode')} />
+            <Field label={T('Invoice number')} path="number" value={inv.number} onChange={setS} required={req('number')} error={errFor('number')} placeholder={T('e.g. 2026-042')} />
+            <Field label={T('Invoice date')} type="date" path="issueDate" value={inv.issueDate} onChange={setS} error={errFor('issueDate')} />
+            <Select label={T('Currency')} path="currency" value={inv.currency} onChange={setS} options={CURRENCIES.map((c) => ({ value: c, label: c }))} error={errFor('currency')} />
             <Field
-              label={format.startsWith('xrechnung') ? 'Buyer reference (Leitweg-ID)' : 'Buyer reference'}
+              label={format.startsWith('xrechnung') ? T('Buyer reference (Leitweg-ID)') : T('Buyer reference')}
               path="buyerReference"
               value={inv.buyerReference}
               onChange={setS}
               required={req('buyerReference')}
               error={errFor('buyerReference')}
-              hint="The reference your customer asked you to quote, e.g. their cost centre or Leitweg-ID."
+              hint={T('The reference your customer asked you to quote, e.g. their cost centre or Leitweg-ID.')}
             />
-            <Field label="Purchase order number" path="orderReference" value={inv.orderReference} onChange={setS} />
+            <Field label={T('Purchase order number')} path="orderReference" value={inv.orderReference} onChange={setS} />
             {['381', '384'].includes(inv.typeCode) && (
               <>
-                <Field label="Invoice being credited / corrected" path="precedingInvoice" value={inv.precedingInvoice} onChange={setS} error={errFor('precedingInvoice')} />
-                <Field label="Its date" type="date" path="precedingInvoiceDate" value={inv.precedingInvoiceDate} onChange={setS} />
+                <Field label={T('Invoice being credited / corrected')} path="precedingInvoice" value={inv.precedingInvoice} onChange={setS} error={errFor('precedingInvoice')} />
+                <Field label={T('Its date')} type="date" path="precedingInvoiceDate" value={inv.precedingInvoiceDate} onChange={setS} />
               </>
             )}
           </Group>
 
-          <Group id="g-seller" title="Your business" summary={inv.seller.name} badge={badge('g-seller')}>
+          <Group id="g-seller" title={T('Your business')} summary={inv.seller.name} badge={badge('g-seller')}>
             <PartyFields who="seller" inv={inv} set={setS} errFor={errFor} req={req} />
             <div class="wide row-end">
               <button type="button" class="btn small" onClick={rememberMe}>
-                Remember my details for next time
+                {T('Remember my details for next time')}
               </button>
             </div>
           </Group>
 
-          <Group id="g-buyer" title="Customer" summary={inv.buyer.name} badge={badge('g-buyer')}>
+          <Group id="g-buyer" title={T('Customer')} summary={inv.buyer.name} badge={badge('g-buyer')}>
             <PartyFields who="buyer" inv={inv} set={setS} errFor={errFor} req={req} />
           </Group>
 
-          <Group id="g-items" title="Items" summary={`${inv.lines.length} line${inv.lines.length === 1 ? '' : 's'} · ${money(tot.taxInclusive, inv.currency || 'EUR', lang)}`} badge={badge('g-items')} open>
+          <Group id="g-items" title={T('Items')} summary={`${N(inv.lines.length, '{n} line', '{n} lines')} · ${money(tot.taxInclusive, inv.currency || 'EUR', lang)}`} badge={badge('g-items')} open>
             <datalist id="rates">
               {rates.map((r) => (
                 <option value={String(r)} />
@@ -277,92 +281,92 @@ export function Create() {
             {inv.lines.map((l, i) => (
               <fieldset class="line wide" key={i}>
                 <legend>
-                  Line {i + 1}
+                  {T('Line {n}', { n: i + 1 })}
                   <span class="line-actions">
                     <button type="button" class="link" onClick={() => update((x) => ({ ...x, lines: [...x.lines.slice(0, i + 1), { ...clone(l), id: String(x.lines.length + 1) }, ...x.lines.slice(i + 1)] }))}>
-                      Duplicate
+                      {T('Duplicate')}
                     </button>
                     {inv.lines.length > 1 && (
                       <button type="button" class="link danger" onClick={() => update((x) => syncExemptions({ ...x, lines: x.lines.filter((_, k) => k !== i).map((y, k) => ({ ...y, id: String(k + 1) })) }))}>
-                        Remove
+                        {T('Remove')}
                       </button>
                     )}
                   </span>
                 </legend>
-                <Field label="What you sold" path={`lines.${i}.name`} value={l.name} onChange={setS} wide error={errFor(`lines.${i}.name`)} placeholder="e.g. Consulting, March" />
-                <Field label="Details (optional)" path={`lines.${i}.description`} value={l.description} onChange={setS} wide />
-                <NumField label="Quantity" path={`lines.${i}.quantity`} value={l.quantity} onChange={set} error={errFor(`lines.${i}.quantity`)} />
-                <Select label="Unit" path={`lines.${i}.unit`} value={l.unit} onChange={setS} options={UNITS.map((u) => ({ value: u.code, label: u.label }))} error={errFor(`lines.${i}.unit`)} />
-                <NumField label={`Unit price (${inv.currency}, excl. VAT)`} path={`lines.${i}.price`} value={l.price} onChange={set} error={errFor(`lines.${i}.price`)} />
-                <Select label="VAT" path={`lines.${i}.vatCategory`} value={l.vatCategory} onChange={setS} options={VAT_CATEGORIES.map((c) => ({ value: c.code, label: c.label }))} />
+                <Field label={T('What you sold')} path={`lines.${i}.name`} value={l.name} onChange={setS} wide error={errFor(`lines.${i}.name`)} placeholder={T('e.g. Consulting, March')} />
+                <Field label={T('Details (optional)')} path={`lines.${i}.description`} value={l.description} onChange={setS} wide />
+                <NumField label={T('Quantity')} path={`lines.${i}.quantity`} value={l.quantity} onChange={set} error={errFor(`lines.${i}.quantity`)} />
+                <Select label={T('Unit')} path={`lines.${i}.unit`} value={l.unit} onChange={setS} options={UNITS.map((u) => ({ value: u.code, label: T(u.label) }))} error={errFor(`lines.${i}.unit`)} />
+                <NumField label={T('Unit price ({currency}, excl. VAT)', { currency: inv.currency })} path={`lines.${i}.price`} value={l.price} onChange={set} error={errFor(`lines.${i}.price`)} />
+                <Select label={T('VAT')} path={`lines.${i}.vatCategory`} value={l.vatCategory} onChange={setS} options={VAT_CATEGORIES.map((c) => ({ value: c.code, label: T(c.label) }))} />
                 {!['Z', 'E', 'AE', 'K', 'G', 'O'].includes(l.vatCategory) && (
-                  <NumField label="VAT rate %" path={`lines.${i}.vatRate`} value={l.vatRate} onChange={set} list="rates" error={errFor(`lines.${i}.vatRate`)} />
+                  <NumField label={T('VAT rate %')} path={`lines.${i}.vatRate`} value={l.vatRate} onChange={set} list="rates" error={errFor(`lines.${i}.vatRate`)} />
                 )}
-                <NumField label="Discount on this line (amount)" path={`lines.${i}.allowance`} value={l.allowance} onChange={set} blankZero />
-                {l.allowance ? <Field label="Discount reason" path={`lines.${i}.allowanceReason`} value={l.allowanceReason} onChange={setS} /> : null}
+                <NumField label={T('Discount on this line (amount)')} path={`lines.${i}.allowance`} value={l.allowance} onChange={set} blankZero />
+                {l.allowance ? <Field label={T('Discount reason')} path={`lines.${i}.allowanceReason`} value={l.allowanceReason} onChange={setS} /> : null}
               </fieldset>
             ))}
             <div class="wide">
               <button type="button" class="btn small" onClick={() => update((x) => ({ ...x, lines: [...x.lines, emptyLine(x.lines.length + 1, x.lines.at(-1)?.vatRate ?? rates[0] ?? 0, x.lines.at(-1)?.vatCategory ?? 'S')] }))}>
-                + Add line
+                {T('+ Add line')}
               </button>
             </div>
             {inv.exemptions.map((e, k) => (
               <fieldset class="line wide" data-field={`exemptions.${e.category}`}>
-                <legend>Why no VAT ({VAT_CATEGORIES.find((c) => c.code === e.category)?.label})</legend>
-                <Field label="Reason printed on the invoice" path={`exemptions.${k}.reason`} value={e.reason} onChange={setS} wide error={errFor(`exemptions.${e.category}`)} />
-                <Field label="VATEX code (optional)" path={`exemptions.${k}.code`} value={e.code} onChange={setS} hint="e.g. VATEX-EU-IC for intra-EU supplies" />
+                <legend>{T('Why no VAT ({category})', { category: T(VAT_CATEGORIES.find((c) => c.code === e.category)?.label ?? e.category) })}</legend>
+                <Field label={T('Reason printed on the invoice')} path={`exemptions.${k}.reason`} value={e.reason} onChange={setS} wide error={errFor(`exemptions.${e.category}`)} />
+                <Field label={T('VATEX code (optional)')} path={`exemptions.${k}.code`} value={e.code} onChange={setS} hint={T('e.g. VATEX-EU-IC for intra-EU supplies')} />
               </fieldset>
             ))}
           </Group>
 
-          <Group id="g-payment" title="Payment" summary={inv.dueDate ? `Due ${inv.dueDate}` : ''} badge={badge('g-payment')}>
-            <Field label="Due date" type="date" path="dueDate" value={inv.dueDate} onChange={setS} error={errFor('dueDate')} />
-            <Select label="Payment method" path="payment.means" value={inv.payment.means} onChange={setS} options={[{ value: '', label: 'Not stated' }, ...PAYMENT_MEANS.map((p) => ({ value: p.code, label: p.label }))]} error={errFor('payment.means')} />
+          <Group id="g-payment" title={T('Payment')} summary={inv.dueDate ? T('Due {date}', { date: inv.dueDate }) : ''} badge={badge('g-payment')}>
+            <Field label={T('Due date')} type="date" path="dueDate" value={inv.dueDate} onChange={setS} error={errFor('dueDate')} />
+            <Select label={T('Payment method')} path="payment.means" value={inv.payment.means} onChange={setS} options={[{ value: '', label: T('Not stated') }, ...PAYMENT_MEANS.map((p) => ({ value: p.code, label: T(p.label) }))]} error={errFor('payment.means')} />
             {!['59', '49'].includes(inv.payment.means) && (
               <>
-                <Field label="IBAN" path="payment.iban" value={inv.payment.iban} onChange={setS} error={errFor('payment.iban')} required={req('payment.iban')} autoComplete="off" />
-                <Field label="BIC" path="payment.bic" value={inv.payment.bic} onChange={setS} />
-                <Field label="Account holder" path="payment.accountName" value={inv.payment.accountName} onChange={setS} />
+                <Field label={T('IBAN')} path="payment.iban" value={inv.payment.iban} onChange={setS} error={errFor('payment.iban')} required={req('payment.iban')} autoComplete="off" />
+                <Field label={T('BIC')} path="payment.bic" value={inv.payment.bic} onChange={setS} />
+                <Field label={T('Account holder')} path="payment.accountName" value={inv.payment.accountName} onChange={setS} />
               </>
             )}
             {['59', '49'].includes(inv.payment.means) && (
               <>
-                <Field label="Mandate reference" path="payment.mandateRef" value={inv.payment.mandateRef} onChange={setS} error={errFor('payment.mandateRef')} />
-                <Field label="Your creditor ID" path="payment.creditorId" value={inv.payment.creditorId} onChange={setS} error={errFor('payment.creditorId')} />
-                <Field label="Customer IBAN to debit" path="payment.debitedAccount" value={inv.payment.debitedAccount} onChange={setS} error={errFor('payment.debitedAccount')} />
+                <Field label={T('Mandate reference')} path="payment.mandateRef" value={inv.payment.mandateRef} onChange={setS} error={errFor('payment.mandateRef')} />
+                <Field label={T('Your creditor ID')} path="payment.creditorId" value={inv.payment.creditorId} onChange={setS} error={errFor('payment.creditorId')} />
+                <Field label={T('Customer IBAN to debit')} path="payment.debitedAccount" value={inv.payment.debitedAccount} onChange={setS} error={errFor('payment.debitedAccount')} />
               </>
             )}
-            <Field label="Payment reference" path="payment.reference" value={inv.payment.reference} onChange={setS} hint="What the customer should write on the transfer." />
-            <Area label="Payment terms" path="payment.terms" value={inv.payment.terms} onChange={setS} rows={2} />
-            <NumField label="Already paid (prepayment)" path="prepaid" value={inv.prepaid} onChange={set} blankZero />
+            <Field label={T('Payment reference')} path="payment.reference" value={inv.payment.reference} onChange={setS} hint={T('What the customer should write on the transfer.')} />
+            <Area label={T('Payment terms')} path="payment.terms" value={inv.payment.terms} onChange={setS} rows={2} />
+            <NumField label={T('Already paid (prepayment)')} path="prepaid" value={inv.prepaid} onChange={set} blankZero />
           </Group>
 
-          <Group id="g-more" title="More: delivery, discounts, notes" badge={badge('g-more')}>
-            <Field label="Delivery date" type="date" path="deliveryDate" value={inv.deliveryDate} onChange={setS} error={errFor('deliveryDate')} />
-            <Field label="Service period from" type="date" path="periodStart" value={inv.periodStart} onChange={setS} />
-            <Field label="Service period to" type="date" path="periodEnd" value={inv.periodEnd} onChange={setS} error={errFor('periodEnd')} />
-            <Field label="Deliver to (name)" path="deliverTo.name" value={inv.deliverTo.name} onChange={setS} />
-            <Field label="Delivery street" path="deliverTo.address.line1" value={inv.deliverTo.address.line1} onChange={setS} />
-            <Field label="Delivery postcode" path="deliverTo.address.postcode" value={inv.deliverTo.address.postcode} onChange={setS} error={errFor('deliverTo.address.postcode')} />
-            <Field label="Delivery city" path="deliverTo.address.city" value={inv.deliverTo.address.city} onChange={setS} error={errFor('deliverTo.address.city')} />
-            <Select label="Delivery country" path="deliverTo.address.country" value={inv.deliverTo.address.country} onChange={setS} options={countryOpts} error={errFor('deliverTo.address.country')} />
-            <Field label="Contract reference" path="contractReference" value={inv.contractReference} onChange={setS} />
-            <Field label="Project reference" path="projectReference" value={inv.projectReference} onChange={setS} />
+          <Group id="g-more" title={T('More: delivery, discounts, notes')} badge={badge('g-more')}>
+            <Field label={T('Delivery date')} type="date" path="deliveryDate" value={inv.deliveryDate} onChange={setS} error={errFor('deliveryDate')} />
+            <Field label={T('Service period from')} type="date" path="periodStart" value={inv.periodStart} onChange={setS} />
+            <Field label={T('Service period to')} type="date" path="periodEnd" value={inv.periodEnd} onChange={setS} error={errFor('periodEnd')} />
+            <Field label={T('Deliver to (name)')} path="deliverTo.name" value={inv.deliverTo.name} onChange={setS} />
+            <Field label={T('Delivery street')} path="deliverTo.address.line1" value={inv.deliverTo.address.line1} onChange={setS} />
+            <Field label={T('Delivery postcode')} path="deliverTo.address.postcode" value={inv.deliverTo.address.postcode} onChange={setS} error={errFor('deliverTo.address.postcode')} />
+            <Field label={T('Delivery city')} path="deliverTo.address.city" value={inv.deliverTo.address.city} onChange={setS} error={errFor('deliverTo.address.city')} />
+            <Select label={T('Delivery country')} path="deliverTo.address.country" value={inv.deliverTo.address.country} onChange={setS} options={countryOpts()} error={errFor('deliverTo.address.country')} />
+            <Field label={T('Contract reference')} path="contractReference" value={inv.contractReference} onChange={setS} />
+            <Field label={T('Project reference')} path="projectReference" value={inv.projectReference} onChange={setS} />
             {inv.allowancesCharges.map((a, k) => (
               <fieldset class="line wide">
                 <legend>
-                  {a.charge ? 'Extra charge' : 'Discount'} on the whole invoice
+                  {a.charge ? T('Extra charge on the whole invoice') : T('Discount on the whole invoice')}
                   <span class="line-actions">
                     <button type="button" class="link danger" onClick={() => update((x) => syncExemptions({ ...x, allowancesCharges: x.allowancesCharges.filter((_, j) => j !== k) }))}>
-                      Remove
+                      {T('Remove')}
                     </button>
                   </span>
                 </legend>
-                <Field label="What for" path={`allowancesCharges.${k}.reason`} value={a.reason} onChange={setS} error={errFor(`allowancesCharges.${k}.reason`)} />
-                <NumField label={`Amount (${inv.currency})`} path={`allowancesCharges.${k}.amount`} value={a.amount} onChange={set} error={errFor(`allowancesCharges.${k}.amount`)} />
-                <Select label="VAT" path={`allowancesCharges.${k}.vatCategory`} value={a.vatCategory} onChange={setS} options={VAT_CATEGORIES.map((c) => ({ value: c.code, label: c.label }))} />
-                {!['Z', 'E', 'AE', 'K', 'G', 'O'].includes(a.vatCategory) && <NumField label="VAT rate %" path={`allowancesCharges.${k}.vatRate`} value={a.vatRate} onChange={set} list="rates" error={errFor(`allowancesCharges.${k}.vatRate`)} />}
+                <Field label={T('What for')} path={`allowancesCharges.${k}.reason`} value={a.reason} onChange={setS} error={errFor(`allowancesCharges.${k}.reason`)} />
+                <NumField label={T('Amount ({currency})', { currency: inv.currency })} path={`allowancesCharges.${k}.amount`} value={a.amount} onChange={set} error={errFor(`allowancesCharges.${k}.amount`)} />
+                <Select label={T('VAT')} path={`allowancesCharges.${k}.vatCategory`} value={a.vatCategory} onChange={setS} options={VAT_CATEGORIES.map((c) => ({ value: c.code, label: T(c.label) }))} />
+                {!['Z', 'E', 'AE', 'K', 'G', 'O'].includes(a.vatCategory) && <NumField label={T('VAT rate %')} path={`allowancesCharges.${k}.vatRate`} value={a.vatRate} onChange={set} list="rates" error={errFor(`allowancesCharges.${k}.vatRate`)} />}
               </fieldset>
             ))}
             <div class="wide">
@@ -375,23 +379,23 @@ export function Create() {
                       ...x,
                       allowancesCharges: [
                         ...x.allowancesCharges,
-                        { charge: kind === 'charge', amount: 0, reason: kind === 'charge' ? 'Shipping' : 'Discount', reasonCode: kind === 'charge' ? '' : '95', vatCategory: x.lines[0]?.vatCategory ?? 'S', vatRate: x.lines[0]?.vatRate ?? 0 },
+                        { charge: kind === 'charge', amount: 0, reason: kind === 'charge' ? T('Shipping') : T('Discount'), reasonCode: kind === 'charge' ? '' : '95', vatCategory: x.lines[0]?.vatCategory ?? 'S', vatRate: x.lines[0]?.vatRate ?? 0 },
                       ],
                     }))
                   }
                 >
-                  + Add {kind === 'charge' ? 'extra charge' : 'discount'}
+                  {kind === 'charge' ? T('+ Add extra charge') : T('+ Add discount')}
                 </button>
               ))}
             </div>
-            <Area label="Notes printed on the invoice" path="notes" value={inv.notes} onChange={setS} />
+            <Area label={T('Notes printed on the invoice')} path="notes" value={inv.notes} onChange={setS} />
           </Group>
         </form>
 
         <aside class="preview">
           <Paper inv={inv} lang={lang} stamp={stamp} />
           <section class="checks" aria-live="polite">
-            <h3>{errors.length ? `${errors.length} ${errors.length === 1 ? 'thing' : 'things'} to fix for ${fmt.short}` : `Passes the ${fmt.short} rules`}</h3>
+            <h3>{errors.length ? N(errors.length, '{n} thing to fix for {format}', '{n} things to fix for {format}', { format: fmt.short }) : T('Passes the {format} rules', { format: fmt.short })}</h3>
             {issues.length ? (
               <ul class="issues">
                 {issues.map((i) => (
@@ -404,25 +408,25 @@ export function Create() {
                 ))}
               </ul>
             ) : (
-              <p class="muted small">Checked against the EN 16931 rules{format === 'peppol' ? ' and Peppol BIS 3.0' : format.startsWith('xrechnung') ? ' and XRechnung 3.0' : ''}, on your device.</p>
+              <p class="muted small">{format === 'peppol' ? T('Checked against the EN 16931 and Peppol BIS 3.0 rules, on your device.') : format.startsWith('xrechnung') ? T('Checked against the EN 16931 and XRechnung 3.0 rules, on your device.') : T('Checked against the EN 16931 rules, on your device.')}</p>
             )}
           </section>
         </aside>
       </div>
 
-      <Dialog open={dialog === 'blocked'} onClose={() => setDialog(null)} title={`This invoice isn't ready for ${fmt.short} yet`}>
+      <Dialog open={dialog === 'blocked'} onClose={() => setDialog(null)} title={T("This invoice isn't ready for {format} yet", { format: fmt.short })}>
         <p>
-          {errors.length} {errors.length === 1 ? 'thing' : 'things'} would make the {fmt.short} file fail the official checks, so your customer's system may reject it:
+          {N(errors.length, "{n} thing would make the {format} file fail the official checks, so your customer's system may reject it:", "{n} things would make the {format} file fail the official checks, so your customer's system may reject it:", { format: fmt.short })}
         </p>
         <ul class="small">
           {errors.slice(0, 5).map((e) => (
             <li>{e.message}</li>
           ))}
-          {errors.length > 5 && <li>…and {errors.length - 5} more</li>}
+          {errors.length > 5 && <li>{T('…and {n} more', { n: errors.length - 5 })}</li>}
         </ul>
         <div class="dlg-actions">
           <button class="btn primary" onClick={showFixes}>
-            Show what to fix
+            {T('Show what to fix')}
           </button>
           <button
             class="btn ghost"
@@ -431,36 +435,36 @@ export function Create() {
               if (pending) void doExport(pending, true);
             }}
           >
-            Download anyway
+            {T('Download anyway')}
           </button>
         </div>
       </Dialog>
 
-      <Dialog open={dialog === 'new'} onClose={() => setDialog(null)} title="Start a new invoice?">
-        <p>This invoice hasn't been downloaded or saved yet.</p>
+      <Dialog open={dialog === 'new'} onClose={() => setDialog(null)} title={T('Start a new invoice?')}>
+        <p>{T("This invoice hasn't been downloaded or saved yet.")}</p>
         <div class="dlg-actions">
           <button class="btn" onClick={() => setDialog(null)}>
-            Keep editing
+            {T('Keep editing')}
           </button>
           <button class="btn ghost danger" onClick={() => newInvoice(true)}>
-            Discard it
+            {T('Discard it')}
           </button>
         </div>
       </Dialog>
 
-      <Dialog open={dialog === 'samples'} onClose={() => setDialog(null)} title="Try an example">
-        <p class="small muted">Loads a filled-in invoice so you can see how each format works. Your current draft is replaced.</p>
+      <Dialog open={dialog === 'samples'} onClose={() => setDialog(null)} title={T('Try an example')}>
+        <p class="small muted">{T('Loads a filled-in invoice so you can see how each format works. Your current draft is replaced.')}</p>
         <div class="samples">
           {SAMPLES.map((s) => (
             <button class="sample" onClick={() => loadSample(s.id)}>
-              <strong>{s.title}</strong>
-              <small>{s.blurb}</small>
+              <strong>{T(s.title)}</strong>
+              <small>{T(s.blurb)}</small>
             </button>
           ))}
         </div>
         <div class="dlg-actions">
           <button class="btn ghost" onClick={() => setDialog(null)}>
-            Cancel
+            {T('Cancel')}
           </button>
         </div>
       </Dialog>
@@ -489,20 +493,20 @@ function PartyFields({
   );
   return (
     <>
-      {F('name', who === 'seller' ? 'Legal name' : 'Customer name', { wide: true })}
-      {F('address.line1', 'Street and number', { wide: true })}
-      {F('address.postcode', 'Postcode')}
-      {F('address.city', 'City')}
-      <Select label="Country" path={f('address.country')} value={p.address.country} onChange={set} options={countryOpts} error={errFor(f('address.country'))} />
-      {F('vatId', 'VAT number', { placeholder: 'e.g. DE123456789' })}
-      {who === 'seller' && F('taxNumber', 'Tax number (if no VAT number)')}
-      {F('legalId', 'Company registration number')}
-      {F('contactName', 'Contact person')}
-      {F('contactPhone', 'Phone', { type: 'tel' })}
-      {F('contactEmail', 'Email', { type: 'email' })}
-      <Select label="Electronic address type" path={f('endpoint.scheme')} value={p.endpoint.scheme} onChange={set} options={easOpts} error={errFor(f('endpoint.scheme'))} hint="For Peppol: how the network finds you." />
-      {F('endpoint.id', 'Electronic address (Peppol ID)', { hint: 'e.g. your VAT number or GLN, matching the type.' })}
-      {who === 'seller' && F('legalInfo', 'Legal notice (capital, register court…)', { wide: true })}
+      {F('name', who === 'seller' ? T('Legal name') : T('Customer name'), { wide: true })}
+      {F('address.line1', T('Street and number'), { wide: true })}
+      {F('address.postcode', T('Postcode'))}
+      {F('address.city', T('City'))}
+      <Select label={T('Country')} path={f('address.country')} value={p.address.country} onChange={set} options={countryOpts()} error={errFor(f('address.country'))} />
+      {F('vatId', T('VAT number'), { placeholder: T('e.g. DE123456789') })}
+      {who === 'seller' && F('taxNumber', T('Tax number (if no VAT number)'))}
+      {F('legalId', T('Company registration number'))}
+      {F('contactName', T('Contact person'))}
+      {F('contactPhone', T('Phone'), { type: 'tel' })}
+      {F('contactEmail', T('Email'), { type: 'email' })}
+      <Select label={T('Electronic address type')} path={f('endpoint.scheme')} value={p.endpoint.scheme} onChange={set} options={easOpts()} error={errFor(f('endpoint.scheme'))} hint={T('For Peppol: how the network finds you.')} />
+      {F('endpoint.id', T('Electronic address (Peppol ID)'), { hint: T('e.g. your VAT number or GLN, matching the type.') })}
+      {who === 'seller' && F('legalInfo', T('Legal notice (capital, register court…)'), { wide: true })}
     </>
   );
 }

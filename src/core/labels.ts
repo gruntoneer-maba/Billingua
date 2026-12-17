@@ -1,5 +1,5 @@
 /** Labels printed on the human-readable invoice (PDF and on-screen preview). */
-export type Lang = 'en' | 'de' | 'fr' | 'nl' | 'es' | 'it';
+export type Lang = 'en' | 'de' | 'fr' | 'nl' | 'es' | 'it' | 'pl' | 'pt';
 
 export const LANGS: { code: Lang; name: string; locale: string }[] = [
   { code: 'en', name: 'English', locale: 'en-GB' },
@@ -8,6 +8,8 @@ export const LANGS: { code: Lang; name: string; locale: string }[] = [
   { code: 'nl', name: 'Nederlands', locale: 'nl-NL' },
   { code: 'es', name: 'Español', locale: 'es-ES' },
   { code: 'it', name: 'Italiano', locale: 'it-IT' },
+  { code: 'pl', name: 'Polski', locale: 'pl-PL' },
+  { code: 'pt', name: 'Português', locale: 'pt-PT' },
 ];
 
 type Key =
@@ -71,6 +73,24 @@ const L: Record<Lang, Record<Key, string>> = {
     payment: 'Pagamento', iban: 'IBAN', bic: 'BIC', accountHolder: 'Intestatario', reference: 'Causale', terms: 'Condizioni', mandate: 'Rif. mandato', creditorId: 'ID creditore', debitFrom: 'Conto addebitato',
     page: 'Pagina', of: 'di', embedded: 'Questo PDF contiene la fattura elettronica leggibile da macchina ({format}). Creato con Billingua.', contact: 'Contatto', discount: 'sconto', notes: 'Note', exemption: 'Nota IVA', scanToPay: 'Scansiona con l\'app della banca per pagare',
   },
+  pl: {
+    invoice: 'Faktura', creditNote: 'Faktura korygująca (uznanie)', corrected: 'Faktura korygująca', selfBilled: 'Samofakturowanie', partial: 'Faktura częściowa', prepayment: 'Faktura zaliczkowa',
+    number: 'Numer', date: 'Data wystawienia', due: 'Termin płatności', delivery: 'Data dostawy', period: 'Okres', from: 'Sprzedawca', to: 'Nabywca', deliverTo: 'Adres dostawy',
+    vat: 'NIP/VAT', taxNo: 'Nr podatkowy', regNo: 'KRS/REGON', buyerRef: 'Wasz numer', orderRef: 'Zamówienie', contractRef: 'Umowa', projectRef: 'Projekt', precedingInvoice: 'Koryguje fakturę',
+    item: 'Nazwa', qty: 'Ilość', unitPrice: 'Cena jedn.', vatPct: 'VAT', amount: 'Wartość', subtotal: 'Suma częściowa', allowance: 'Rabat', charge: 'Dopłata',
+    netTotal: 'Razem netto', vatOn: 'VAT {rate} od {base}', total: 'Razem brutto', prepaid: 'Już zapłacono', amountDue: 'Do zapłaty',
+    payment: 'Płatność', iban: 'IBAN', bic: 'BIC', accountHolder: 'Właściciel rachunku', reference: 'Tytuł przelewu', terms: 'Warunki', mandate: 'Nr mandatu', creditorId: 'ID wierzyciela', debitFrom: 'Obciążany rachunek',
+    page: 'Strona', of: 'z', embedded: 'Ten PDF zawiera fakturę elektroniczną do odczytu maszynowego ({format}). Utworzono w Billingua.', contact: 'Kontakt', discount: 'rabat', notes: 'Uwagi', exemption: 'Adnotacja VAT', scanToPay: 'Zeskanuj aplikacją banku, aby zapłacić',
+  },
+  pt: {
+    invoice: 'Fatura', creditNote: 'Nota de crédito', corrected: 'Fatura retificativa', selfBilled: 'Autofaturação', partial: 'Fatura parcial', prepayment: 'Fatura de adiantamento',
+    number: 'Número', date: 'Data', due: 'Vencimento', delivery: 'Data de entrega', period: 'Período', from: 'De', to: 'Faturar a', deliverTo: 'Entregar a',
+    vat: 'NIF/IVA', taxNo: 'N.º fiscal', regNo: 'Registo', buyerRef: 'Sua referência', orderRef: 'Encomenda', contractRef: 'Contrato', projectRef: 'Projeto', precedingInvoice: 'Retifica a fatura',
+    item: 'Descrição', qty: 'Qtd.', unitPrice: 'Preço unit.', vatPct: 'IVA', amount: 'Valor', subtotal: 'Subtotal', allowance: 'Desconto', charge: 'Encargo',
+    netTotal: 'Total sem IVA', vatOn: 'IVA {rate} sobre {base}', total: 'Total com IVA', prepaid: 'Já pago', amountDue: 'Valor a pagar',
+    payment: 'Pagamento', iban: 'IBAN', bic: 'BIC', accountHolder: 'Titular', reference: 'Referência', terms: 'Condições', mandate: 'Ref. mandato', creditorId: 'ID credor', debitFrom: 'Conta debitada',
+    page: 'Página', of: 'de', embedded: 'Este PDF contém a fatura eletrónica legível por máquina ({format}). Criado com o Billingua.', contact: 'Contacto', discount: 'desconto', notes: 'Notas', exemption: 'Menção IVA', scanToPay: 'Leia com a app do seu banco para pagar',
+  },
 };
 
 export const t = (lang: Lang, k: Key, vars: Record<string, string> = {}): string =>
@@ -80,7 +100,7 @@ export const locale = (lang: Lang): string => LANGS.find((l) => l.code === lang)
 
 /** A sensible default document language from the seller's country. */
 export function langFor(country: string): Lang {
-  const m: Record<string, Lang> = { DE: 'de', AT: 'de', CH: 'de', LI: 'de', FR: 'fr', LU: 'fr', MC: 'fr', NL: 'nl', BE: 'nl', ES: 'es', IT: 'it', SM: 'it' };
+  const m: Record<string, Lang> = { DE: 'de', AT: 'de', CH: 'de', LI: 'de', FR: 'fr', LU: 'fr', MC: 'fr', NL: 'nl', BE: 'nl', ES: 'es', IT: 'it', SM: 'it', PL: 'pl', PT: 'pt', BR: 'pt' };
   return m[country] ?? 'en';
 }
 
@@ -108,22 +128,22 @@ export function date(iso: string, lang: Lang): string {
 }
 
 const UNIT_NAMES: Record<string, Partial<Record<Lang, string>>> = {
-  C62: { en: 'pc', de: 'Stk.', fr: 'pce', nl: 'st.', es: 'ud.', it: 'pz.' },
-  H87: { en: 'pc', de: 'Stk.', fr: 'pce', nl: 'st.', es: 'ud.', it: 'pz.' },
-  HUR: { en: 'h', de: 'Std.', fr: 'h', nl: 'uur', es: 'h', it: 'h' },
-  DAY: { en: 'days', de: 'Tage', fr: 'jours', nl: 'dagen', es: 'días', it: 'giorni' },
-  WEE: { en: 'weeks', de: 'Wochen', fr: 'semaines', nl: 'weken', es: 'semanas', it: 'settimane' },
-  MON: { en: 'months', de: 'Monate', fr: 'mois', nl: 'maanden', es: 'meses', it: 'mesi' },
-  ANN: { en: 'years', de: 'Jahre', fr: 'ans', nl: 'jaar', es: 'años', it: 'anni' },
-  MIN: { en: 'min', de: 'Min.', fr: 'min', nl: 'min', es: 'min', it: 'min' },
-  LS: { en: 'lump sum', de: 'pauschal', fr: 'forfait', nl: 'forfait', es: 'global', it: 'forfait' },
+  C62: { en: 'pc', de: 'Stk.', fr: 'pce', nl: 'st.', es: 'ud.', it: 'pz.', pl: 'szt.', pt: 'un.' },
+  H87: { en: 'pc', de: 'Stk.', fr: 'pce', nl: 'st.', es: 'ud.', it: 'pz.', pl: 'szt.', pt: 'un.' },
+  HUR: { en: 'h', de: 'Std.', fr: 'h', nl: 'uur', es: 'h', it: 'h', pl: 'godz.', pt: 'h' },
+  DAY: { en: 'days', de: 'Tage', fr: 'jours', nl: 'dagen', es: 'días', it: 'giorni', pl: 'dni', pt: 'dias' },
+  WEE: { en: 'weeks', de: 'Wochen', fr: 'semaines', nl: 'weken', es: 'semanas', it: 'settimane', pl: 'tyg.', pt: 'semanas' },
+  MON: { en: 'months', de: 'Monate', fr: 'mois', nl: 'maanden', es: 'meses', it: 'mesi', pl: 'mies.', pt: 'meses' },
+  ANN: { en: 'years', de: 'Jahre', fr: 'ans', nl: 'jaar', es: 'años', it: 'anni', pl: 'lata', pt: 'anos' },
+  MIN: { en: 'min', de: 'Min.', fr: 'min', nl: 'min', es: 'min', it: 'min', pl: 'min', pt: 'min' },
+  LS: { en: 'lump sum', de: 'pauschal', fr: 'forfait', nl: 'forfait', es: 'global', it: 'forfait', pl: 'ryczałt', pt: 'global' },
   KGM: { en: 'kg' }, GRM: { en: 'g' }, TNE: { en: 't' }, MTR: { en: 'm' }, KMT: { en: 'km' }, MTK: { en: 'm²' }, MTQ: { en: 'm³' },
   LTR: { en: 'l' }, KWH: { en: 'kWh' },
-  SET: { en: 'sets', de: 'Sätze', fr: 'lots', nl: 'sets', es: 'juegos', it: 'set' },
-  PR: { en: 'pairs', de: 'Paar', fr: 'paires', nl: 'paar', es: 'pares', it: 'paia' },
-  XPK: { en: 'packs', de: 'Pakete', fr: 'colis', nl: 'pakken', es: 'paquetes', it: 'pacchi' },
-  XBX: { en: 'boxes', de: 'Kartons', fr: 'boîtes', nl: 'dozen', es: 'cajas', it: 'scatole' },
-  E48: { en: 'units', de: 'Einheiten', fr: 'unités', nl: 'eenheden', es: 'unidades', it: 'unità' },
+  SET: { en: 'sets', de: 'Sätze', fr: 'lots', nl: 'sets', es: 'juegos', it: 'set', pl: 'kpl.', pt: 'conjuntos' },
+  PR: { en: 'pairs', de: 'Paar', fr: 'paires', nl: 'paar', es: 'pares', it: 'paia', pl: 'par', pt: 'pares' },
+  XPK: { en: 'packs', de: 'Pakete', fr: 'colis', nl: 'pakken', es: 'paquetes', it: 'pacchi', pl: 'opak.', pt: 'pacotes' },
+  XBX: { en: 'boxes', de: 'Kartons', fr: 'boîtes', nl: 'dozen', es: 'cajas', it: 'scatole', pl: 'kart.', pt: 'caixas' },
+  E48: { en: 'units', de: 'Einheiten', fr: 'unités', nl: 'eenheden', es: 'unidades', it: 'unità', pl: 'jedn.', pt: 'unidades' },
 };
 
 /** A short, localised unit name for printing; falls back to the UN/ECE code. */

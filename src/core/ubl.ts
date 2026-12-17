@@ -3,6 +3,7 @@ import { FORMATS, type FormatId } from './formats';
 import { emptyInvoice, emptyLine, emptyParty, type Invoice, type Party, type VatCategory } from './model';
 import type { Stated } from './rules';
 import { all, at, attr, el, kids, numVal, serialize, val, type XNode } from './xml';
+import { T } from '../i18n';
 
 const NS_INV = 'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2';
 const NS_CN = 'urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2';
@@ -276,7 +277,7 @@ export function fromUBL(doc: Document): { invoice: Invoice; customization: strin
     creditorId: val(r, 'AccountingSupplierParty/Party/PartyIdentification/ID[@schemeID=SEPA]'),
     debitedAccount: val(pm, 'PaymentMandate/PayerFinancialAccount/ID'),
   };
-  if (all(r, 'PaymentMeans').length > 1) warnings.push('Only the first payment method was imported.');
+  if (all(r, 'PaymentMeans').length > 1) warnings.push(T('Only the first payment method was imported.'));
   inv.allowancesCharges = kids(r, 'AllowanceCharge').map((a) => ({
     charge: val(a, 'ChargeIndicator') === 'true',
     amount: numVal(a, 'Amount'),
@@ -289,7 +290,7 @@ export function fromUBL(doc: Document): { invoice: Invoice; customization: strin
     .filter((c) => val(c, 'TaxExemptionReason') || val(c, 'TaxExemptionReasonCode'))
     .map((c) => ({ category: val(c, 'ID') as VatCategory, reason: val(c, 'TaxExemptionReason'), code: val(c, 'TaxExemptionReasonCode') }));
   inv.prepaid = numVal(r, 'LegalMonetaryTotal/PrepaidAmount');
-  if (numVal(r, 'LegalMonetaryTotal/PayableRoundingAmount')) warnings.push('A payable rounding amount was dropped.');
+  if (numVal(r, 'LegalMonetaryTotal/PayableRoundingAmount')) warnings.push(T('A payable rounding amount was dropped.'));
   inv.lines = kids(r, credit ? 'CreditNoteLine' : 'InvoiceLine').map((l, i) => {
     const base = numVal(l, 'Price/BaseQuantity') || 1;
     const line = emptyLine(i + 1);
@@ -309,7 +310,7 @@ export function fromUBL(doc: Document): { invoice: Invoice; customization: strin
     line.sellerItemId = val(l, 'Item/SellersItemIdentification/ID');
     line.vatCategory = (val(l, 'Item/ClassifiedTaxCategory/ID') || 'S') as VatCategory;
     line.vatRate = numVal(l, 'Item/ClassifiedTaxCategory/Percent');
-    if (base !== 1) warnings.push(`Line ${line.id}: price per ${base} units converted to a unit price.`);
+    if (base !== 1) warnings.push(T('Line {n}: price per {base} units converted to a unit price.', { n: line.id, base }));
     return line;
   });
   inv.attachments = all(r, 'AdditionalDocumentReference')

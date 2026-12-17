@@ -1,4 +1,5 @@
 /** The e-invoice formats Billingua writes. Each is a syntax (UBL or CII) plus a specification identifier (BT-24). */
+import { M } from '../i18n';
 
 export type Syntax = 'ubl' | 'cii';
 export type FormatId = 'facturx' | 'xrechnung-ubl' | 'xrechnung-cii' | 'peppol';
@@ -29,8 +30,8 @@ export const FORMATS: Record<FormatId, Format> = {
     syntax: 'cii',
     customization: EN16931,
     pdf: true,
-    where: 'France, Germany, and anyone who wants a PDF people can read and software can process',
-    blurb: 'A normal-looking PDF with the machine-readable invoice embedded inside it (PDF/A-3 + CII XML).',
+    where: M('France, Germany, and anyone who wants a PDF people can read and software can process'),
+    blurb: M('A normal-looking PDF with the machine-readable invoice embedded inside it (PDF/A-3 + CII XML).'),
   },
   'xrechnung-ubl': {
     id: 'xrechnung-ubl',
@@ -39,8 +40,8 @@ export const FORMATS: Record<FormatId, Format> = {
     syntax: 'ubl',
     customization: XR_CIUS,
     pdf: false,
-    where: 'German public sector, and German B2B',
-    blurb: 'The German standard. Needs a buyer reference (Leitweg-ID for public bodies) and full seller contact.',
+    where: M('German public sector, and German B2B'),
+    blurb: M('The German standard. Needs a buyer reference (Leitweg-ID for public bodies) and full seller contact.'),
   },
   'xrechnung-cii': {
     id: 'xrechnung-cii',
@@ -49,8 +50,8 @@ export const FORMATS: Record<FormatId, Format> = {
     syntax: 'cii',
     customization: XR_CIUS,
     pdf: false,
-    where: 'German public sector portals that prefer CII',
-    blurb: 'The same XRechnung rules, written in the UN/CEFACT Cross Industry Invoice syntax.',
+    where: M('German public sector portals that prefer CII'),
+    blurb: M('The same XRechnung rules, written in the UN/CEFACT Cross Industry Invoice syntax.'),
   },
   peppol: {
     id: 'peppol',
@@ -60,8 +61,8 @@ export const FORMATS: Record<FormatId, Format> = {
     customization: PEPPOL_CIUS,
     profile: PEPPOL_PROFILE,
     pdf: false,
-    where: 'Belgium, Netherlands, Nordics, Australia, New Zealand, Singapore, Japan and other Peppol countries',
-    blurb: 'The format sent over the Peppol network. Needs electronic addresses for seller and buyer.',
+    where: M('Belgium, Netherlands, Nordics, Australia, New Zealand, Singapore, Japan and other Peppol countries'),
+    blurb: M('The format sent over the Peppol network. Needs electronic addresses for seller and buyer.'),
   },
 };
 

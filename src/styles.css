@@ -59,6 +59,7 @@ a { color: var(--accent); }
 .top nav a:hover { color: var(--ink); background: var(--bg); }
 .top nav a.on { color: var(--accent); background: var(--accent-soft); }
 .private { font-size: 12.5px; color: var(--ok); background: var(--ok-soft); padding: 4px 10px; border-radius: 99px; white-space: nowrap; }
+.uilang { font: inherit; font-size: 13px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; }
 main { max-width: 1320px; margin: 0 auto; padding: 18px 20px 60px; }
 
 /* ---------- buttons ---------- */
@@ -222,6 +223,7 @@ dialog h2 { font-size: 19px; }
   .top { flex-wrap: wrap; gap: 8px 14px; padding: 8px 12px; }
   .top nav { order: 3; flex-basis: 100%; overflow-x: auto; }
   .private { margin-left: auto; }
+  .private { font-size: 11.5px; }
   main { padding: 12px 12px 60px; }
   .panes { grid-template-columns: 1fr; }
   .panebar { display: flex; position: sticky; top: 92px; z-index: 10; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 3px; margin-bottom: 12px; }

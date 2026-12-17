@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { N, T } from '../i18n';
 
 /* ---------- dotted-path helpers used by the editor and the rule "fix" links ---------- */
 
@@ -42,7 +43,7 @@ export function Field(p: FieldProps) {
     <label class={`field${p.wide ? ' wide' : ''}${p.error ? ' bad' : ''}`}>
       <span class="lbl">
         {p.label}
-        {p.required && <em class="req" aria-label="needed for this format">•</em>}
+        {p.required && <em class="req" aria-label={T('needed for this format')}>•</em>}
       </span>
       <input
         data-field={p.path}
@@ -86,7 +87,7 @@ export function Select(p: {
     <label class={`field${p.wide ? ' wide' : ''}${p.error ? ' bad' : ''}`}>
       <span class="lbl">
         {p.label}
-        {p.required && <em class="req" aria-label="needed for this format">•</em>}
+        {p.required && <em class="req" aria-label={T('needed for this format')}>•</em>}
       </span>
       <select data-field={p.path} value={p.value} onChange={(e) => p.onChange(p.path, (e.target as HTMLSelectElement).value)}>
         {!known && <option value={p.value}>{p.value || '—'}</option>}
@@ -104,7 +105,7 @@ export function Group(p: { id: string; title: string; summary?: string; open?: b
     <details id={p.id} class="group" open={p.open}>
       <summary>
         <span class="gt">{p.title}</span>
-        {p.badge ? <span class="badge" title={`${p.badge} to fix`}>{p.badge}</span> : null}
+        {p.badge ? <span class="badge" title={N(p.badge, '{n} to fix', '{n} to fix')}>{p.badge}</span> : null}
         {p.summary && <span class="gs">{p.summary}</span>}
       </summary>
       <div class="grid">{p.children}</div>
@@ -169,7 +170,7 @@ export function NumField(p: Omit<FieldProps, 'value' | 'onChange' | 'type'> & { 
       {...p}
       type="number"
       value={text}
-      error={p.error ?? (bad ? 'Not a number' : undefined)}
+      error={p.error ?? (bad ? T('Not a number') : undefined)}
       onChange={(path, v) => {
         setText(v);
         const n = parseNum(v);
@@ -179,5 +180,15 @@ export function NumField(p: Omit<FieldProps, 'value' | 'onChange' | 'type'> & { 
         }
       }}
     />
+  );
+}
+
+/** Renders a translated string with **bold** and *emphasis* markers. */
+export function Rich({ text }: { text: string }) {
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+  return (
+    <>
+      {parts.map((x) => (x.startsWith('**') ? <strong>{x.slice(2, -2)}</strong> : x.startsWith('*') && x.length > 2 ? <em>{x.slice(1, -1)}</em> : x))}
+    </>
   );
 }

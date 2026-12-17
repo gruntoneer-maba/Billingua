@@ -4,6 +4,7 @@ import type { Invoice } from './model';
 import type { Stated } from './rules';
 import { fromUBL, toUBL } from './ubl';
 import { parseXml } from './xml';
+import { T } from '../i18n';
 
 export function toXml(inv: Invoice, format: FormatId): string {
   return FORMATS[format].syntax === 'ubl' ? toUBL(inv, format) : toCII(inv, format);
@@ -33,9 +34,9 @@ export function parseInvoiceXml(xml: string): Parsed {
     syntax = 'cii';
     r = fromCII(doc);
   } else if (root.localName === 'CrossIndustryDocument') {
-    throw new Error('This is a ZUGFeRD 1.0 invoice (2014 format). Billingua reads ZUGFeRD 2 / Factur-X and later.');
+    throw new Error(T('This is a ZUGFeRD 1.0 invoice (2014 format). Billingua reads ZUGFeRD 2 / Factur-X and later.'));
   } else {
-    throw new Error(`This XML is not an e-invoice Billingua understands (root element <${root.localName}>). Supported: UBL 2.1 Invoice/CreditNote and UN/CEFACT CII.`);
+    throw new Error(T('This XML is not an e-invoice Billingua understands (root element <{root}>). Supported: UBL 2.1 Invoice/CreditNote and UN/CEFACT CII.', { root: root.localName }));
   }
   const d = detectFormat(syntax, r.customization);
   return { invoice: r.invoice, syntax, customization: r.customization, format: d.id, formatName: d.name, warnings: r.warnings, stated: r.stated, xml };

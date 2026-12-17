@@ -9,6 +9,7 @@ import { SAMPLES } from '../core/samples';
 import { pretty } from '../core/xml';
 import { downloadPdf, downloadXml, makePdf, readFile } from '../export';
 import { newId, putEntry, saveDraft } from '../state';
+import { N, T } from '../i18n';
 import { toast } from './kit';
 import { Paper } from './Paper';
 
@@ -48,8 +49,8 @@ export function Open({ go }: { go: (route: string) => void }) {
           setDoc(null);
           setError(
             emb?.all.length
-              ? `This PDF has attachments (${emb.all.join(', ')}), but none is an e-invoice XML.`
-              : 'This PDF has no e-invoice inside. It is a plain PDF, which does not count as an e-invoice under the new rules. You can type it into Billingua to create a proper one.',
+              ? T('This PDF has attachments ({files}), but none is an e-invoice XML.', { files: emb.all.join(', ') })
+              : T('This PDF has no e-invoice inside. It is a plain PDF, which does not count as an e-invoice under the new rules. You can type it into Billingua to create a proper one.'),
           );
           return;
         }
@@ -103,7 +104,7 @@ export function Open({ go }: { go: (route: string) => void }) {
       origin: 'opened',
       fileName: doc.fileName,
     });
-    toast('Saved to your library');
+    toast(T('Saved to your library'));
   }
 
   function edit() {
@@ -117,7 +118,11 @@ export function Open({ go }: { go: (route: string) => void }) {
     if (FORMATS[target].pdf) await downloadPdf(inv, target, lang);
     else downloadXml(inv, target);
     const issues = check(inv, target).filter((i) => i.level === 'error');
-    toast(issues.length ? `Converted. ${issues.length} thing(s) are missing for ${FORMATS[target].short}: open it in the editor to complete them.` : `Converted to ${FORMATS[target].short}`);
+    toast(
+      issues.length
+        ? N(issues.length, 'Converted. {n} thing is missing for {format}: open it in the editor to complete it.', 'Converted. {n} things are missing for {format}: open it in the editor to complete them.', { format: FORMATS[target].short })
+        : T('Converted to {format}', { format: FORMATS[target].short }),
+    );
   }
 
   return (
@@ -140,8 +145,8 @@ export function Open({ go }: { go: (route: string) => void }) {
               if (f) void openFile(f);
               (e.target as HTMLInputElement).value = '';
             }} />
-            <strong>Drop an e-invoice here, or click to choose a file</strong>
-            <span class="muted">XRechnung, Peppol/UBL, Factur-X or ZUGFeRD (PDF or XML). It is read on your device and never uploaded.</span>
+            <strong>{T('Drop an e-invoice here, or click to choose a file')}</strong>
+            <span class="muted">{T('XRechnung, Peppol/UBL, Factur-X or ZUGFeRD (PDF or XML). It is read on your device and never uploaded.')}</span>
           </label>
           {error && (
             <p class="error-box" role="alert">
@@ -149,15 +154,15 @@ export function Open({ go }: { go: (route: string) => void }) {
             </p>
           )}
           <div class="try">
-            <span class="muted small">No file at hand? Open a sample:</span>
+            <span class="muted small">{T('No file at hand? Open a sample:')}</span>
             <button class="btn small" onClick={() => openSample('authority', 'xrechnung-ubl')}>
-              German XRechnung
+              {T('German XRechnung')}
             </button>
             <button class="btn small" onClick={() => openSample('wholesale', 'peppol')}>
-              Belgian Peppol invoice
+              {T('Belgian Peppol invoice')}
             </button>
             <button class="btn small" onClick={() => openSample('studio', 'facturx')}>
-              French Factur-X PDF
+              {T('French Factur-X PDF')}
             </button>
           </div>
         </>
@@ -169,44 +174,44 @@ export function Open({ go }: { go: (route: string) => void }) {
             <div>
               <div class="muted small">{doc.fileName}</div>
               <h2>
-                {inv.seller.name || 'Unknown seller'} → {inv.buyer.name || 'Unknown buyer'}
+                {inv.seller.name || T('Unknown seller')} → {inv.buyer.name || T('Unknown buyer')}
               </h2>
               <div class="small">
                 <span class="pill">{doc.parsed.formatName}</span>
-                {doc.fromPdf && <span class="pill">inside a PDF</span>}
-                <span class={`pill ${errors.length ? 'bad' : 'ok'}`}>{errors.length ? `${errors.length} problem${errors.length === 1 ? '' : 's'}` : 'Valid'}</span>
+                {doc.fromPdf && <span class="pill">{T('inside a PDF')}</span>}
+                <span class={`pill ${errors.length ? 'bad' : 'ok'}`}>{errors.length ? N(errors.length, '{n} problem', '{n} problems') : T('Valid')}</span>
                 <span class="pill">{money(totals(inv).payable, inv.currency || 'EUR', lang)}</span>
               </div>
             </div>
             <div class="doc-actions">
               <button class="btn" onClick={edit}>
-                Edit a copy
+                {T('Edit a copy')}
               </button>
               <button class="btn" onClick={save}>
-                Save to library
+                {T('Save to library')}
               </button>
               <span class="convert">
-                <select value={target} onChange={(e) => setTarget((e.target as HTMLSelectElement).value as FormatId)} aria-label="Convert to format">
+                <select value={target} onChange={(e) => setTarget((e.target as HTMLSelectElement).value as FormatId)} aria-label={T('Convert to format')}>
                   {FORMAT_LIST.map((f) => (
                     <option value={f.id}>{f.label}</option>
                   ))}
                 </select>
                 <button class="btn primary" onClick={convert}>
-                  Convert
+                  {T('Convert')}
                 </button>
               </span>
               <button class="btn ghost" onClick={() => (setDoc(null), setError(''))}>
-                Open another
+                {T('Open another')}
               </button>
             </div>
           </header>
           <div class="doc-main">
             <div class="seg" role="tablist">
               <button role="tab" aria-selected={tab === 'view'} class={tab === 'view' ? 'on' : ''} onClick={() => setTab('view')}>
-                Invoice
+                {T('Invoice')}
               </button>
               <button role="tab" aria-selected={tab === 'checks'} class={tab === 'checks' ? 'on' : ''} onClick={() => setTab('checks')}>
-                Checks ({doc.issues.length})
+                {T('Checks ({n})', { n: doc.issues.length })}
               </button>
               <button role="tab" aria-selected={tab === 'xml'} class={tab === 'xml' ? 'on' : ''} onClick={() => setTab('xml')}>
                 XML
@@ -216,7 +221,11 @@ export function Open({ go }: { go: (route: string) => void }) {
             {tab === 'checks' && (
               <section class="checks">
                 <p class="small muted">
-                  Checked against EN 16931{doc.ruleFormat === 'peppol' ? ' and Peppol BIS 3.0' : doc.ruleFormat.startsWith('xrechnung') ? ' and XRechnung 3.0' : ''}, and the stated totals were recalculated from the lines.
+                  {doc.ruleFormat === 'peppol'
+                    ? T('Checked against EN 16931 and Peppol BIS 3.0, and the stated totals were recalculated from the lines.')
+                    : doc.ruleFormat.startsWith('xrechnung')
+                      ? T('Checked against EN 16931 and XRechnung 3.0, and the stated totals were recalculated from the lines.')
+                      : T('Checked against EN 16931, and the stated totals were recalculated from the lines.')}
                 </p>
                 {doc.issues.length ? (
                   <ul class="issues">
@@ -228,7 +237,7 @@ export function Open({ go }: { go: (route: string) => void }) {
                     ))}
                   </ul>
                 ) : (
-                  <p>No problems found.</p>
+                  <p>{T('No problems found.')}</p>
                 )}
               </section>
             )}

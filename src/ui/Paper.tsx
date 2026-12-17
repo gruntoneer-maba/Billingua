@@ -1,3 +1,4 @@
+import { T } from '../i18n';
 import { lineNet, totals } from '../core/calc';
 import { epcPayload, qrMatrix, qrPath } from '../core/epc';
 import { countryName, label, PAYMENT_MEANS } from '../core/codes';
@@ -45,11 +46,11 @@ export function Paper({ inv, lang, stamp }: { inv: Invoice; lang: Lang; stamp?: 
     ] as [string, string][]
   ).filter(([, v]) => v);
   return (
-    <article class="paper" lang={lang} aria-label="Invoice preview">
+    <article class="paper" lang={lang} aria-label={T('Invoice preview')}>
       {stamp}
       <header class="pp-head">
         <div>
-          <h3>{inv.seller.name || 'Your business'}</h3>
+          <h3>{inv.seller.name || T('Your business')}</h3>
           <div class="muted small">
             {[inv.seller.address.line1, [inv.seller.address.postcode, inv.seller.address.city].filter(Boolean).join(' '), inv.seller.address.country && countryName(inv.seller.address.country)]
               .filter(Boolean)

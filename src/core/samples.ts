@@ -1,3 +1,4 @@
+import { M } from '../i18n';
 import { addDays, emptyInvoice, emptyLine, emptyParty, today, type Invoice } from './model';
 import type { FormatId } from './formats';
 
@@ -128,7 +129,7 @@ function wholesale(): Invoice {
 }
 
 export const SAMPLES: Sample[] = [
-  { id: 'studio', title: 'French studio → German client', blurb: 'Factur-X PDF, 20% VAT, a line discount', format: 'facturx', make: studio },
-  { id: 'authority', title: 'German consultant → city council', blurb: 'XRechnung with Leitweg-ID, two VAT rates', format: 'xrechnung-ubl', make: authority },
-  { id: 'wholesale', title: 'Belgian wholesaler → Dutch shop', blurb: 'Peppol, intra-EU supply, freight charge', format: 'peppol', make: wholesale },
+  { id: 'studio', title: M('French studio → German client'), blurb: M('Factur-X PDF, 20% VAT, a line discount'), format: 'facturx', make: studio },
+  { id: 'authority', title: M('German consultant → city council'), blurb: M('XRechnung with Leitweg-ID, two VAT rates'), format: 'xrechnung-ubl', make: authority },
+  { id: 'wholesale', title: M('Belgian wholesaler → Dutch shop'), blurb: M('Peppol, intra-EU supply, freight charge'), format: 'peppol', make: wholesale },
 ];
