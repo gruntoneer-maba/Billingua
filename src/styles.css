@@ -253,3 +253,9 @@ dialog h2 { font-size: 19px; }
   .stamp { display: none; }
   .paper { box-shadow: none; }
 }
+
+/* ---------- PDF import ---------- */
+.convert-box { margin-top: 14px; padding: 16px 18px; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); background: var(--accent-soft); border-radius: 12px; }
+.convert-box p { margin: 6px 0 12px; }
+.import-note { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; padding: 12px 14px; border-radius: 10px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); }
+.import-note div { display: flex; flex-direction: column; gap: 3px; font-size: 14px; }

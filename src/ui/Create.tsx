@@ -24,6 +24,16 @@ const VAT_RATES: Record<string, number[]> = {
   SE: [25, 12, 6], SI: [22, 9.5, 5], SK: [23, 19, 5], AU: [10], NZ: [15], SG: [9], AE: [5], SA: [15], MY: [8, 6], JP: [10, 8],
 };
 
+const FIELD_NAMES = (): Record<string, string> => ({
+  number: T('invoice number'),
+  issueDate: T('invoice date'),
+  'seller.name': T('your business name'),
+  'seller.vatId': T('your VAT number'),
+  'buyer.name': T('customer name'),
+  totals: T('totals'),
+  'payment.iban': T('IBAN'),
+});
+
 export function groupOf(field: string): string {
   if (field.startsWith('seller.')) return 'g-seller';
   if (field.startsWith('buyer.')) return 'g-buyer';
@@ -63,6 +73,17 @@ export function Create() {
   const [dialog, setDialog] = useState<null | 'blocked' | 'new' | 'samples'>(null);
   const [pending, setPending] = useState<null | 'pdf' | 'xml'>(null);
   const [busy, setBusy] = useState(false);
+  const [imported, setImported] = useState<{ file: string; missing: string[]; totalsMatch: boolean; total: number | null; currency: string } | null>(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem('billingua.imported') ?? 'null');
+    } catch {
+      return null;
+    }
+  });
+  const dismissImport = () => {
+    sessionStorage.removeItem('billingua.imported');
+    setImported(null);
+  };
   const { invoice: inv, format, lang } = draft;
   const fmt = FORMATS[format];
 
@@ -147,6 +168,7 @@ export function Create() {
       return;
     }
     setDialog(null);
+    dismissImport();
     const profile = loadProfile();
     const fresh = freshInvoice(profile);
     fresh.number = nextNumber(await listEntries());
@@ -159,6 +181,7 @@ export function Create() {
     if (!s) return;
     const i = s.make();
     setDraft({ invoice: i, format: s.format, lang: langFor(i.seller.address.country) });
+    dismissImport();
     setDialog(null);
     setShowErrors(false);
   }
@@ -208,6 +231,24 @@ export function Create() {
           )}
         </div>
       </div>
+      {imported && (
+        <div class="import-note" role="status">
+          <div>
+            <strong>{T('Filled in from “{file}”. Check every field before you send it.', { file: imported.file })}</strong>
+            <span>
+              {imported.total === null
+                ? T('No total was found on the PDF: check the items and amounts.')
+                : imported.totalsMatch
+                  ? T('The amounts add up to the total printed on the PDF ({total}).', { total: money(imported.total, imported.currency, lang) })
+                  : T('The amounts do not add up to the total printed on the PDF ({total}) yet: check the items.', { total: money(imported.total, imported.currency, lang) })}
+            </span>
+            {imported.missing.length > 0 && <span>{T('Not found on the PDF: {fields}.', { fields: imported.missing.map((f) => FIELD_NAMES()[f] ?? f).join(', ') })}</span>}
+          </div>
+          <button class="btn small ghost" onClick={dismissImport}>
+            {T('Got it')}
+          </button>
+        </div>
+      )}
       <div class="panebar" role="tablist">
         <button role="tab" aria-selected={pane === 'edit'} class={pane === 'edit' ? 'on' : ''} onClick={() => setPane('edit')}>
           {T('Edit')} {errors.length ? <span class="badge">{errors.length}</span> : null}
@@ -408,7 +449,15 @@ export function Create() {
                 ))}
               </ul>
             ) : (
-              <p class="muted small">{format === 'peppol' ? T('Checked against the EN 16931 and Peppol BIS 3.0 rules, on your device.') : format.startsWith('xrechnung') ? T('Checked against the EN 16931 and XRechnung 3.0 rules, on your device.') : T('Checked against the EN 16931 rules, on your device.')}</p>
+              <p class="muted small">{format === 'peppol'
+                  ? T('Checked against the EN 16931 and Peppol BIS 3.0 rules, on your device.')
+                  : format.startsWith('xrechnung')
+                    ? T('Checked against the EN 16931 and XRechnung 3.0 rules, on your device.')
+                    : format === 'ksef'
+                      ? T('Checked against the KSeF FA(3) requirements, on your device.')
+                      : format === 'fatturapa'
+                        ? T('Checked against the FatturaPA and SDI requirements, on your device.')
+                        : T('Checked against the EN 16931 rules, on your device.')}</p>
             )}
           </section>
         </aside>

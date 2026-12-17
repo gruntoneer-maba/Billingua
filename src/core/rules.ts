@@ -8,6 +8,7 @@ import { lineNet, round, totals, ZERO_RATE } from './calc';
 import * as CL from './codelists';
 import { FORMATS, type FormatId } from './formats';
 import type { Invoice, Party, VatCategory } from './model';
+import { PL_RATES, splitVat } from './ksef';
 import { CREDIT_CODES } from './ubl';
 import { T } from '../i18n';
 
@@ -281,13 +282,58 @@ function german(inv: Invoice, c: Collector, prefix: 'BR-DE-' | 'DE-R-0') {
   if (s.contactEmail && !EMAIL.test(s.contactEmail.trim())) c.add(id(28), 'seller.contactEmail', T('The contact email is not a valid email address.'));
 }
 
+/** KSeF FA(3): what the Polish schema and KSeF need beyond EN 16931. */
+function ksef(inv: Invoice, c: Collector) {
+  const s = splitVat(inv.seller.vatId, inv.seller.address.country);
+  c.need(s.prefix === 'PL' && /^\d{10}$/.test(s.id), 'KSEF-01', 'seller.vatId', T('KSeF needs your Polish NIP (10 digits, e.g. PL1234563218).'));
+  c.need(!blank(inv.seller.address.line1) || !blank(inv.seller.address.city), 'KSEF-02', 'seller.address.line1', T('KSeF needs your address.'));
+  c.need(inv.currency === 'PLN', 'KSEF-03', 'currency', T('Billingua writes KSeF invoices in PLN only for now (other currencies need exchange rates to PLN).'));
+  const b = splitVat(inv.buyer.vatId, inv.buyer.address.country);
+  if (inv.buyer.vatId && b.prefix === 'PL' && !/^\d{10}$/.test(b.id)) c.add('KSEF-04', 'buyer.vatId', T("The buyer's NIP must have 10 digits."));
+  inv.lines.forEach((l, i) => {
+    if (l.vatCategory === 'S' && l.vatRate > 0 && !PL_RATES.includes(l.vatRate)) c.add('KSEF-05', `lines.${i}.vatRate`, T('Line {n}: KSeF accepts the Polish rates 23, 8, 5 (and 22, 7, 4, 3) %.', { n: i + 1 }));
+    if (l.vatCategory === 'L' || l.vatCategory === 'M') c.add('KSEF-06', `lines.${i}.vatCategory`, T('Line {n}: this VAT category does not exist in Poland.', { n: i + 1 }));
+  });
+  if (CREDIT_CODES.has(inv.typeCode) || inv.typeCode === '384') {
+    c.need(!blank(inv.precedingInvoice), 'KSEF-07', 'precedingInvoice', T('A KSeF correction must name the invoice it corrects.'));
+    c.need(ISO_DATE.test(inv.precedingInvoiceDate), 'KSEF-08', 'precedingInvoiceDate', T('A KSeF correction needs the date of the invoice it corrects.'));
+  }
+}
+
+/** FatturaPA: what the Italian schema and SDI checks need beyond EN 16931. */
+function fatturapa(inv: Invoice, c: Collector) {
+  const s = inv.seller;
+  const sv = splitVat(s.vatId, s.address.country);
+  c.need(!blank(s.vatId) && /^[A-Z]{2}[A-Z0-9]{1,28}$/.test(`${sv.prefix}${sv.id}`), 'FPA-01', 'seller.vatId', T('FatturaPA needs your VAT number (partita IVA), e.g. IT01234567890.'));
+  if (sv.prefix === 'IT' && s.vatId && !/^\d{11}$/.test(sv.id)) c.add('FPA-02', 'seller.vatId', T('An Italian partita IVA has 11 digits.'));
+  for (const who of ['seller', 'buyer'] as const) {
+    const p = inv[who];
+    const S = who === 'seller';
+    c.need(!blank(p.address.line1), 'FPA-03', `${who}.address.line1`, S ? T('FatturaPA needs your street address.') : T("FatturaPA needs the customer's street address."));
+    c.need(!blank(p.address.city), 'FPA-04', `${who}.address.city`, S ? T('FatturaPA needs your city.') : T("FatturaPA needs the customer's city."));
+    if (p.address.country === 'IT') c.need(/^\d{5}$/.test(p.address.postcode), 'FPA-05', `${who}.address.postcode`, T('Italian postcodes (CAP) have 5 digits.'));
+  }
+  const b = inv.buyer;
+  if (b.address.country === 'IT') c.need(!blank(b.vatId) || !blank(b.legalId), 'FPA-06', 'buyer.vatId', T("Add the customer's partita IVA, or their codice fiscale as registration number."));
+  if (b.address.country === 'IT' && !['0205', '0201', 'EM'].includes(b.endpoint.scheme))
+    c.add('FPA-07', 'buyer.endpoint.scheme', T("Add the customer's SDI recipient code (Codice Destinatario) or PEC as electronic address. Without it, the invoice lands in their tax drawer (code 0000000)."), 'warning');
+  if (b.endpoint.scheme === '0205' && b.endpoint.id && !/^[A-Z0-9]{7}$/i.test(b.endpoint.id.trim())) c.add('FPA-08', 'buyer.endpoint.id', T('An SDI recipient code has 7 letters or digits.'));
+  if (b.endpoint.scheme === '0201' && b.endpoint.id && !/^[A-Z0-9]{6}$/i.test(b.endpoint.id.trim())) c.add('FPA-09', 'buyer.endpoint.id', T('A public administration office code (codice univoco ufficio) has 6 characters.'));
+  c.need(/\d/.test(inv.number), 'FPA-10', 'number', T('SDI requires the invoice number to contain at least one digit.'));
+  if (inv.lines.some((l) => l.vatCategory === 'L' || l.vatCategory === 'M')) c.add('FPA-11', 'lines', T('Canary Islands and Ceuta/Melilla VAT categories cannot be used on an Italian invoice.'));
+}
+
 export function check(inv: Invoice, format: FormatId): Issue[] {
   const c = new Collector();
   en16931(inv, c);
   if (format === 'peppol') peppol(inv, c);
   if (format.startsWith('xrechnung')) german(inv, c, 'BR-DE-');
+  if (format === 'ksef') ksef(inv, c);
+  if (format === 'fatturapa') fatturapa(inv, c);
   if (FORMATS[format].pdf && blank(inv.seller.address.line1)) c.add('BILL-02', 'seller.address.line1', T('Add your street address; it is printed on the PDF.'), 'warning');
-  return c.list.sort((a, b) => (a.level === b.level ? 0 : a.level === 'error' ? -1 : 1));
+  // National formats are not bound by the EN 16931 rule that hides the seller's VAT number on out-of-scope invoices.
+  const list = format === 'ksef' || format === 'fatturapa' ? c.list.filter((i) => i.id !== 'BR-O-02' || i.field !== 'seller.vatId') : c.list;
+  return list.sort((a, b) => (a.level === b.level ? 0 : a.level === 'error' ? -1 : 1));
 }
 
 export interface Stated {

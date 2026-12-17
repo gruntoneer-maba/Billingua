@@ -2,6 +2,7 @@
 import regularUrl from './assets/fonts/IBMPlexSans_400Regular.ttf?url';
 import boldUrl from './assets/fonts/IBMPlexSans_600SemiBold.ttf?url';
 import { FORMATS, type FormatId } from './core/formats';
+import { fpaFileName } from './core/fatturapa';
 import { toXml } from './core/io';
 import type { Lang } from './core/labels';
 import type { Invoice } from './core/model';
@@ -43,8 +44,8 @@ export async function downloadPdf(inv: Invoice, format: FormatId, lang: Lang) {
 }
 
 export function downloadXml(inv: Invoice, format: FormatId) {
-  const suffix = { facturx: 'factur-x', 'xrechnung-ubl': 'xrechnung', 'xrechnung-cii': 'xrechnung-cii', peppol: 'peppol' }[format];
-  download(toXml(inv, format), `${baseName(inv)}_${suffix}.xml`, 'application/xml');
+  const suffix = { facturx: 'factur-x', 'xrechnung-ubl': 'xrechnung', 'xrechnung-cii': 'xrechnung-cii', peppol: 'peppol', ksef: 'ksef', fatturapa: 'fatturapa' }[format];
+  download(toXml(inv, format), format === 'fatturapa' ? fpaFileName(inv) : `${baseName(inv)}_${suffix}.xml`, 'application/xml');
 }
 
 export async function readFile(file: File): Promise<{ kind: 'xml' | 'pdf'; text?: string; bytes?: Uint8Array }> {

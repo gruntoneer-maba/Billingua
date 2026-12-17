@@ -89,6 +89,8 @@ export const EAS: { code: string; label: string }[] = [
   { code: '0184', label: M('Danish CVR number') },
   { code: '0216', label: M('Finnish OVT code') },
   { code: '0211', label: M('Italian VAT number') },
+  { code: '0205', label: M('Italian SDI recipient code (Codice Destinatario)') },
+  { code: '0201', label: M('Italian public office code (IPA)') },
   { code: '9920', label: M('Spanish VAT number') },
   { code: '9915', label: M('Austrian VAT number') },
   { code: '0060', label: M('DUNS number') },

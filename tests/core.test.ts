@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { amt, round, totals } from '../src/core/calc';
-import { FORMAT_LIST } from '../src/core/formats';
+import { EN_FORMATS } from '../src/core/formats';
 import { parseInvoiceXml, toXml } from '../src/core/io';
 import { normalize } from '../src/core/model';
 import { beEnterpriseValid, check, checkStatedTotals, glnValid, ibanValid } from '../src/core/rules';
@@ -34,7 +34,7 @@ describe('checksums', () => {
 
 describe('round trip', () => {
   for (const s of SAMPLES)
-    for (const f of FORMAT_LIST)
+    for (const f of EN_FORMATS)
       it(`${s.id} survives ${f.id}`, () => {
         const inv = s.make();
         const p = parseInvoiceXml(toXml(inv, f.id));
@@ -48,7 +48,10 @@ describe('round trip', () => {
 
 describe('rules', () => {
   it('samples are clean in every format', () => {
-    for (const s of SAMPLES) for (const f of FORMAT_LIST) expect(check(s.make(), f.id).filter((i) => i.level === 'error'), `${s.id}/${f.id}`).toEqual([]);
+    const NATIONAL = new Set(['warsaw', 'milano']);
+    for (const s of SAMPLES)
+      for (const f of NATIONAL.has(s.id) ? [s.format, 'facturx' as const] : EN_FORMATS.map((x) => x.id))
+        expect(check(s.make(), f).filter((i) => i.level === 'error'), `${s.id}/${f}`).toEqual([]);
   });
   it('points at the fields to fix', () => {
     const inv = SAMPLES[1]!.make();

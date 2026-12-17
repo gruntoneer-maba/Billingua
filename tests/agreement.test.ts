@@ -8,7 +8,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } fro
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { FORMAT_LIST } from '../src/core/formats';
+import { EN_FORMATS as FORMAT_LIST } from '../src/core/formats';
 import { parseInvoiceXml, toXml } from '../src/core/io';
 import { clone, type Invoice } from '../src/core/model';
 import { check } from '../src/core/rules';

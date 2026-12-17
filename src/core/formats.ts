@@ -1,8 +1,8 @@
 /** The e-invoice formats Billingua writes. Each is a syntax (UBL or CII) plus a specification identifier (BT-24). */
 import { M } from '../i18n';
 
-export type Syntax = 'ubl' | 'cii';
-export type FormatId = 'facturx' | 'xrechnung-ubl' | 'xrechnung-cii' | 'peppol';
+export type Syntax = 'ubl' | 'cii' | 'ksef' | 'fatturapa';
+export type FormatId = 'facturx' | 'xrechnung-ubl' | 'xrechnung-cii' | 'peppol' | 'ksef' | 'fatturapa';
 
 export interface Format {
   id: FormatId;
@@ -64,13 +64,38 @@ export const FORMATS: Record<FormatId, Format> = {
     where: M('Belgium, Netherlands, Nordics, Australia, New Zealand, Singapore, Japan and other Peppol countries'),
     blurb: M('The format sent over the Peppol network. Needs electronic addresses for seller and buyer.'),
   },
+  ksef: {
+    id: 'ksef',
+    label: 'KSeF FA(3) (Poland)',
+    short: 'KSeF',
+    syntax: 'ksef',
+    customization: 'FA (3)',
+    pdf: false,
+    where: M('Poland: every VAT invoice goes through the KSeF system'),
+    blurb: M('The Polish structured invoice. You upload the file to KSeF (through the taxpayer app or your accounting software), which gives it its KSeF number.'),
+  },
+  fatturapa: {
+    id: 'fatturapa',
+    label: 'FatturaPA 1.2 (Italy)',
+    short: 'FatturaPA',
+    syntax: 'fatturapa',
+    customization: 'FPR12',
+    pdf: false,
+    where: M('Italy: invoices go through the SDI exchange system'),
+    blurb: M("The Italian e-invoice. You send it to SDI (through the Agenzia delle Entrate portal or an intermediary), which delivers it to your customer's recipient code or PEC."),
+  },
 };
 
-export const FORMAT_LIST: Format[] = [FORMATS.facturx, FORMATS['xrechnung-ubl'], FORMATS['xrechnung-cii'], FORMATS.peppol];
+export const FORMAT_LIST: Format[] = [FORMATS.facturx, FORMATS['xrechnung-ubl'], FORMATS['xrechnung-cii'], FORMATS.peppol, FORMATS.ksef, FORMATS.fatturapa];
+
+/** The EN 16931 formats (UBL or CII), which the official CEN/Peppol/KoSIT validators cover. */
+export const EN_FORMATS = FORMAT_LIST.filter((f) => f.syntax === 'ubl' || f.syntax === 'cii');
 
 /** Best-effort recognition of the format an incoming file declares. */
 export function detectFormat(syntax: Syntax, customization: string): { id: FormatId | null; name: string } {
   const c = customization.trim();
+  if (syntax === 'ksef') return { id: 'ksef', name: 'KSeF FA(3)' };
+  if (syntax === 'fatturapa') return { id: 'fatturapa', name: `FatturaPA (${c || 'FPR12'})` };
   if (c.includes('xrechnung')) return { id: syntax === 'ubl' ? 'xrechnung-ubl' : 'xrechnung-cii', name: `XRechnung (${syntax.toUpperCase()})` };
   if (c.includes('peppol.eu')) return { id: syntax === 'ubl' ? 'peppol' : null, name: 'Peppol BIS Billing 3.0' };
   if (c.includes('factur-x.eu') || c.includes('zugferd')) {

@@ -37,9 +37,12 @@ export function Open({ go }: { go: (route: string) => void }) {
   const [tab, setTab] = useState<'view' | 'checks' | 'xml'>('view');
   const [drag, setDrag] = useState(false);
   const [target, setTarget] = useState<FormatId>('peppol');
+  const [plain, setPlain] = useState<{ name: string; bytes: Uint8Array } | null>(null);
+  const [reading, setReading] = useState(false);
 
   async function openFile(file: File) {
     setError('');
+    setPlain(null);
     try {
       const r = await readFile(file);
       if (r.kind === 'pdf') {
@@ -47,11 +50,8 @@ export function Open({ go }: { go: (route: string) => void }) {
         const emb = await extractFromPdf(r.bytes as Uint8Array);
         if (!emb || !emb.xml) {
           setDoc(null);
-          setError(
-            emb?.all.length
-              ? T('This PDF has attachments ({files}), but none is an e-invoice XML.', { files: emb.all.join(', ') })
-              : T('This PDF has no e-invoice inside. It is a plain PDF, which does not count as an e-invoice under the new rules. You can type it into Billingua to create a proper one.'),
-          );
+          if (emb?.all.length) setError(T('This PDF has attachments ({files}), but none is an e-invoice XML.', { files: emb.all.join(', ') }));
+          setPlain({ name: file.name, bytes: r.bytes as Uint8Array });
           return;
         }
         const parsed = parseInvoiceXml(emb.xml);
@@ -78,9 +78,33 @@ export function Open({ go }: { go: (route: string) => void }) {
     const xml = toXml(inv, fmt);
     if (FORMATS[fmt].pdf) {
       const pdf = await makePdf(inv, fmt, langFor(inv.seller.address.country), true);
-      await openFile(new File([pdf as Uint8Array<ArrayBuffer>], `${inv.number}_factur-x.pdf`, { type: 'application/pdf' }));
+      await openFile(new File([pdf as Uint8Array<ArrayBuffer>], `${inv.number.replace(/[\\/]/g, '-')}_factur-x.pdf`, { type: 'application/pdf' }));
     } else {
-      await openFile(new File([xml], `${inv.number}.xml`, { type: 'application/xml' }));
+      await openFile(new File([xml], `${inv.number.replace(/[\\/]/g, '-')}.xml`, { type: 'application/xml' }));
+    }
+  }
+
+  async function convertPlain() {
+    if (!plain) return;
+    setReading(true);
+    setError('');
+    try {
+      const [{ readPdfText }, { guessInvoice }] = await Promise.all([import('../core/pdftext'), import('../core/guess')]);
+      const items = await readPdfText(plain.bytes);
+      if (items.length < 5) {
+        setError(T('This PDF is a scanned picture with no text inside. Billingua can only read PDFs that contain real text for now.'));
+        return;
+      }
+      const g = guessInvoice(items, plain.name);
+      const country = g.invoice.seller.address.country;
+      const fmt: FormatId = country === 'PL' ? 'ksef' : country === 'IT' ? 'fatturapa' : ['BE', 'NL', 'NO', 'SE', 'DK', 'FI', 'IS', 'AU', 'NZ', 'SG', 'JP'].includes(country) ? 'peppol' : 'facturx';
+      saveDraft({ invoice: g.invoice, format: fmt, lang: langFor(country) });
+      sessionStorage.setItem('billingua.imported', JSON.stringify({ file: plain.name, missing: g.missing, totalsMatch: g.totalsMatch, total: g.printedTotal, currency: g.invoice.currency }));
+      go('create');
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setReading(false);
     }
   }
 
@@ -146,8 +170,17 @@ export function Open({ go }: { go: (route: string) => void }) {
               (e.target as HTMLInputElement).value = '';
             }} />
             <strong>{T('Drop an e-invoice here, or click to choose a file')}</strong>
-            <span class="muted">{T('XRechnung, Peppol/UBL, Factur-X or ZUGFeRD (PDF or XML). It is read on your device and never uploaded.')}</span>
+            <span class="muted">{T('XRechnung, Peppol/UBL, Factur-X or ZUGFeRD (PDF or XML), Polish KSeF or Italian FatturaPA, or an ordinary PDF invoice to turn into an e-invoice. It is read on your device and never uploaded.')}</span>
           </label>
+          {plain && (
+            <div class="convert-box" role="status">
+              <strong>{T('“{file}” is a plain PDF, not an e-invoice.', { file: plain.name })}</strong>
+              <p>{T('Under the new rules a PDF on its own no longer counts. Billingua can read the text of this PDF on your device and fill in a proper e-invoice for you to check.')}</p>
+              <button class="btn primary" disabled={reading} onClick={convertPlain}>
+                {reading ? T('Reading the PDF…') : T('Turn it into an e-invoice')}
+              </button>
+            </div>
+          )}
           {error && (
             <p class="error-box" role="alert">
               {error}
@@ -163,6 +196,12 @@ export function Open({ go }: { go: (route: string) => void }) {
             </button>
             <button class="btn small" onClick={() => openSample('studio', 'facturx')}>
               {T('French Factur-X PDF')}
+            </button>
+            <button class="btn small" onClick={() => openSample('warsaw', 'ksef')}>
+              {T('Polish KSeF invoice')}
+            </button>
+            <button class="btn small" onClick={() => openSample('milano', 'fatturapa')}>
+              {T('Italian FatturaPA')}
             </button>
           </div>
         </>
@@ -225,7 +264,11 @@ export function Open({ go }: { go: (route: string) => void }) {
                     ? T('Checked against EN 16931 and Peppol BIS 3.0, and the stated totals were recalculated from the lines.')
                     : doc.ruleFormat.startsWith('xrechnung')
                       ? T('Checked against EN 16931 and XRechnung 3.0, and the stated totals were recalculated from the lines.')
-                      : T('Checked against EN 16931, and the stated totals were recalculated from the lines.')}
+                      : doc.ruleFormat === 'ksef'
+                        ? T('Checked against EN 16931 and the KSeF FA(3) requirements, and the stated totals were recalculated from the lines.')
+                        : doc.ruleFormat === 'fatturapa'
+                          ? T('Checked against EN 16931 and the FatturaPA requirements, and the stated totals were recalculated from the lines.')
+                          : T('Checked against EN 16931, and the stated totals were recalculated from the lines.')}
                 </p>
                 {doc.issues.length ? (
                   <ul class="issues">
