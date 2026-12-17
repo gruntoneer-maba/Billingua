@@ -1,4 +1,5 @@
 import { lineNet, totals } from '../core/calc';
+import { epcPayload, qrMatrix, qrPath } from '../core/epc';
 import { countryName, label, PAYMENT_MEANS } from '../core/codes';
 import { date, docTitle, money, qty, t, unitName, type Lang } from '../core/labels';
 import type { Invoice, Party } from '../core/model';
@@ -30,6 +31,8 @@ export function Paper({ inv, lang, stamp }: { inv: Invoice; lang: Lang; stamp?: 
   const m = (x: number) => money(x, inv.currency || 'EUR', lang);
   const title = docTitle(lang, inv.typeCode);
   const p = inv.payment;
+  const epc = epcPayload(inv);
+  const qr = epc ? qrMatrix(epc) : null;
   const meta: [string, string][] = (
     [
       [t(lang, 'number'), inv.number],
@@ -153,6 +156,14 @@ export function Paper({ inv, lang, stamp }: { inv: Invoice; lang: Lang; stamp?: 
       )}
       {(p.means || p.iban || p.terms) && (
         <section class="pp-pay small">
+          {qr && (
+            <figure class="pp-qr">
+              <svg viewBox={`-2 -2 ${qr.length + 4} ${qr.length + 4}`} role="img" aria-label={t(lang, 'scanToPay')}>
+                <path d={qrPath(qr)} fill="#1b1f29" />
+              </svg>
+              <figcaption>{t(lang, 'scanToPay')}</figcaption>
+            </figure>
+          )}
           <div class="ph">{t(lang, 'payment')}</div>
           {p.means && <div>{label(PAYMENT_MEANS, p.means)}</div>}
           {p.iban && (

@@ -14,7 +14,7 @@ type Key =
   | 'invoice' | 'creditNote' | 'corrected' | 'selfBilled' | 'partial' | 'prepayment' | 'number' | 'date' | 'due' | 'delivery' | 'period'
   | 'from' | 'to' | 'deliverTo' | 'vat' | 'taxNo' | 'regNo' | 'buyerRef' | 'orderRef' | 'contractRef' | 'projectRef' | 'precedingInvoice'
   | 'item' | 'qty' | 'unitPrice' | 'vatPct' | 'amount' | 'subtotal' | 'allowance' | 'charge' | 'netTotal' | 'vatOn' | 'total' | 'prepaid' | 'amountDue'
-  | 'payment' | 'iban' | 'bic' | 'accountHolder' | 'reference' | 'terms' | 'mandate' | 'creditorId' | 'debitFrom' | 'page' | 'of' | 'embedded' | 'contact' | 'discount' | 'notes' | 'exemption';
+  | 'payment' | 'iban' | 'bic' | 'accountHolder' | 'reference' | 'terms' | 'mandate' | 'creditorId' | 'debitFrom' | 'page' | 'of' | 'embedded' | 'contact' | 'discount' | 'notes' | 'exemption' | 'scanToPay';
 
 const L: Record<Lang, Record<Key, string>> = {
   en: {
@@ -24,7 +24,7 @@ const L: Record<Lang, Record<Key, string>> = {
     item: 'Description', qty: 'Qty', unitPrice: 'Unit price', vatPct: 'VAT', amount: 'Amount', subtotal: 'Subtotal', allowance: 'Discount', charge: 'Charge',
     netTotal: 'Total excl. VAT', vatOn: 'VAT {rate} on {base}', total: 'Total incl. VAT', prepaid: 'Already paid', amountDue: 'Amount due',
     payment: 'Payment', iban: 'IBAN', bic: 'BIC', accountHolder: 'Account holder', reference: 'Reference', terms: 'Terms', mandate: 'Mandate ref.', creditorId: 'Creditor ID', debitFrom: 'Debited from',
-    page: 'Page', of: 'of', embedded: 'This PDF contains the machine-readable e-invoice ({format}). Made with Billingua.', contact: 'Contact', discount: 'discount', notes: 'Notes', exemption: 'VAT note',
+    page: 'Page', of: 'of', embedded: 'This PDF contains the machine-readable e-invoice ({format}). Made with Billingua.', contact: 'Contact', discount: 'discount', notes: 'Notes', exemption: 'VAT note', scanToPay: 'Scan with your banking app to pay',
   },
   de: {
     invoice: 'Rechnung', creditNote: 'Gutschrift', corrected: 'Rechnungskorrektur', selfBilled: 'Gutschrift (Selbstfakturierung)', partial: 'Abschlagsrechnung', prepayment: 'Vorauszahlungsrechnung',
@@ -33,7 +33,7 @@ const L: Record<Lang, Record<Key, string>> = {
     item: 'Beschreibung', qty: 'Menge', unitPrice: 'Einzelpreis', vatPct: 'USt.', amount: 'Betrag', subtotal: 'Zwischensumme', allowance: 'Nachlass', charge: 'Zuschlag',
     netTotal: 'Gesamt netto', vatOn: 'USt. {rate} auf {base}', total: 'Gesamt brutto', prepaid: 'Bereits gezahlt', amountDue: 'Zahlbetrag',
     payment: 'Zahlung', iban: 'IBAN', bic: 'BIC', accountHolder: 'Kontoinhaber', reference: 'Verwendungszweck', terms: 'Bedingungen', mandate: 'Mandatsreferenz', creditorId: 'Gläubiger-ID', debitFrom: 'Abbuchung von',
-    page: 'Seite', of: 'von', embedded: 'Diese PDF enthält die maschinenlesbare E-Rechnung ({format}). Erstellt mit Billingua.', contact: 'Kontakt', discount: 'Rabatt', notes: 'Hinweise', exemption: 'Steuerhinweis',
+    page: 'Seite', of: 'von', embedded: 'Diese PDF enthält die maschinenlesbare E-Rechnung ({format}). Erstellt mit Billingua.', contact: 'Kontakt', discount: 'Rabatt', notes: 'Hinweise', exemption: 'Steuerhinweis', scanToPay: 'Mit der Banking-App scannen und zahlen',
   },
   fr: {
     invoice: 'Facture', creditNote: 'Avoir', corrected: 'Facture rectificative', selfBilled: 'Autofacture', partial: 'Facture partielle', prepayment: "Facture d'acompte",
@@ -42,7 +42,7 @@ const L: Record<Lang, Record<Key, string>> = {
     item: 'Désignation', qty: 'Qté', unitPrice: 'Prix unitaire', vatPct: 'TVA', amount: 'Montant', subtotal: 'Sous-total', allowance: 'Remise', charge: 'Frais',
     netTotal: 'Total HT', vatOn: 'TVA {rate} sur {base}', total: 'Total TTC', prepaid: 'Déjà payé', amountDue: 'Net à payer',
     payment: 'Paiement', iban: 'IBAN', bic: 'BIC', accountHolder: 'Titulaire', reference: 'Référence', terms: 'Conditions', mandate: 'Réf. mandat', creditorId: 'ICS', debitFrom: 'Compte débité',
-    page: 'Page', of: 'sur', embedded: 'Ce PDF contient la facture électronique lisible par machine ({format}). Créé avec Billingua.', contact: 'Contact', discount: 'remise', notes: 'Remarques', exemption: 'Mention TVA',
+    page: 'Page', of: 'sur', embedded: 'Ce PDF contient la facture électronique lisible par machine ({format}). Créé avec Billingua.', contact: 'Contact', discount: 'remise', notes: 'Remarques', exemption: 'Mention TVA', scanToPay: 'Scannez avec votre appli bancaire pour payer',
   },
   nl: {
     invoice: 'Factuur', creditNote: 'Creditnota', corrected: 'Gecorrigeerde factuur', selfBilled: 'Self-billing factuur', partial: 'Deelfactuur', prepayment: 'Voorschotfactuur',
@@ -51,7 +51,7 @@ const L: Record<Lang, Record<Key, string>> = {
     item: 'Omschrijving', qty: 'Aantal', unitPrice: 'Prijs', vatPct: 'Btw', amount: 'Bedrag', subtotal: 'Subtotaal', allowance: 'Korting', charge: 'Toeslag',
     netTotal: 'Totaal excl. btw', vatOn: 'Btw {rate} over {base}', total: 'Totaal incl. btw', prepaid: 'Reeds betaald', amountDue: 'Te betalen',
     payment: 'Betaling', iban: 'IBAN', bic: 'BIC', accountHolder: 'Rekeninghouder', reference: 'Mededeling', terms: 'Voorwaarden', mandate: 'Mandaatref.', creditorId: 'Incassant-ID', debitFrom: 'Afgeschreven van',
-    page: 'Pagina', of: 'van', embedded: 'Deze PDF bevat de machineleesbare e-factuur ({format}). Gemaakt met Billingua.', contact: 'Contact', discount: 'korting', notes: 'Opmerkingen', exemption: 'Btw-vermelding',
+    page: 'Pagina', of: 'van', embedded: 'Deze PDF bevat de machineleesbare e-factuur ({format}). Gemaakt met Billingua.', contact: 'Contact', discount: 'korting', notes: 'Opmerkingen', exemption: 'Btw-vermelding', scanToPay: 'Scan met je bank-app om te betalen',
   },
   es: {
     invoice: 'Factura', creditNote: 'Factura rectificativa (abono)', corrected: 'Factura rectificativa', selfBilled: 'Autofactura', partial: 'Factura parcial', prepayment: 'Factura de anticipo',
@@ -60,7 +60,7 @@ const L: Record<Lang, Record<Key, string>> = {
     item: 'Descripción', qty: 'Cant.', unitPrice: 'Precio unit.', vatPct: 'IVA', amount: 'Importe', subtotal: 'Subtotal', allowance: 'Descuento', charge: 'Recargo',
     netTotal: 'Base imponible', vatOn: 'IVA {rate} sobre {base}', total: 'Total', prepaid: 'Ya pagado', amountDue: 'Importe a pagar',
     payment: 'Pago', iban: 'IBAN', bic: 'BIC', accountHolder: 'Titular', reference: 'Referencia', terms: 'Condiciones', mandate: 'Ref. mandato', creditorId: 'ID acreedor', debitFrom: 'Cuenta de cargo',
-    page: 'Página', of: 'de', embedded: 'Este PDF contiene la factura electrónica legible por máquina ({format}). Creado con Billingua.', contact: 'Contacto', discount: 'descuento', notes: 'Notas', exemption: 'Mención IVA',
+    page: 'Página', of: 'de', embedded: 'Este PDF contiene la factura electrónica legible por máquina ({format}). Creado con Billingua.', contact: 'Contacto', discount: 'descuento', notes: 'Notas', exemption: 'Mención IVA', scanToPay: 'Escanee con su app bancaria para pagar',
   },
   it: {
     invoice: 'Fattura', creditNote: 'Nota di credito', corrected: 'Fattura rettificativa', selfBilled: 'Autofattura', partial: 'Fattura parziale', prepayment: 'Fattura di acconto',
@@ -69,7 +69,7 @@ const L: Record<Lang, Record<Key, string>> = {
     item: 'Descrizione', qty: 'Qtà', unitPrice: 'Prezzo unit.', vatPct: 'IVA', amount: 'Importo', subtotal: 'Subtotale', allowance: 'Sconto', charge: 'Maggiorazione',
     netTotal: 'Imponibile', vatOn: 'IVA {rate} su {base}', total: 'Totale', prepaid: 'Già pagato', amountDue: 'Totale da pagare',
     payment: 'Pagamento', iban: 'IBAN', bic: 'BIC', accountHolder: 'Intestatario', reference: 'Causale', terms: 'Condizioni', mandate: 'Rif. mandato', creditorId: 'ID creditore', debitFrom: 'Conto addebitato',
-    page: 'Pagina', of: 'di', embedded: 'Questo PDF contiene la fattura elettronica leggibile da macchina ({format}). Creato con Billingua.', contact: 'Contatto', discount: 'sconto', notes: 'Note', exemption: 'Nota IVA',
+    page: 'Pagina', of: 'di', embedded: 'Questo PDF contiene la fattura elettronica leggibile da macchina ({format}). Creato con Billingua.', contact: 'Contatto', discount: 'sconto', notes: 'Note', exemption: 'Nota IVA', scanToPay: 'Scansiona con l\'app della banca per pagare',
   },
 };
 

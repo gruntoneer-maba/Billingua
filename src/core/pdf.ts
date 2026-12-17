@@ -16,6 +16,7 @@ import {
 } from 'pdf-lib';
 import { lineNet, totals } from './calc';
 import { countryName, label, PAYMENT_MEANS, VAT_CATEGORIES } from './codes';
+import { epcPayload, qrMatrix } from './epc';
 import { srgbIcc } from './icc';
 import { date, docTitle, money, qty, t, unitName, type Lang } from './labels';
 import type { Invoice, Party } from './model';
@@ -352,8 +353,8 @@ export async function renderPdf(inv: Invoice, xml: string | null, opts: PdfOptio
 
   // VAT notes (exemptions)
   const notes = tot.groups.filter((g) => g.exemptionReason || g.exemptionCode).map((g) => `${g.exemptionReason}${g.exemptionCode ? ` (${g.exemptionCode})` : ''}`);
-  const section = (heading: string, lines: string[]) => {
-    const wrapped = lines.flatMap((l) => w.wrap(l, W - 2 * M, 9));
+  const section = (heading: string, lines: string[], width = W - 2 * M) => {
+    const wrapped = lines.flatMap((l) => w.wrap(l, width, 9));
     if (!wrapped.length) return;
     w.ensure(Math.min(wrapped.length, 4) * 12 + 22);
     w.y -= 6;
@@ -380,7 +381,25 @@ export async function renderPdf(inv: Invoice, xml: string | null, opts: PdfOptio
     p.reference ? `${t(lang, 'reference')} ${p.reference}` : '',
     p.terms,
   ].filter(Boolean);
-  section(t(lang, 'payment'), pay);
+  const epc = epcPayload(inv);
+  if (epc && pay.length) {
+    const qr = qrMatrix(epc);
+    const size = 84;
+    w.ensure(size + 30);
+    const cell = size / qr.length;
+    const x0 = W - M - size;
+    const top = w.y - 6;
+    qr.forEach((row, r) =>
+      row.forEach((on, c) => {
+        if (on) w.page.drawRectangle({ x: x0 + c * cell, y: top - (r + 1) * cell, width: cell + 0.05, height: cell + 0.05, color: INK });
+      }),
+    );
+    const cap = t(lang, 'scanToPay');
+    w.right(cap, W - M, top - size - 10, 7.5, reg, MUTED);
+    const before = w.y;
+    section(t(lang, 'payment'), pay, W - 2 * M - size - 20);
+    w.y = Math.min(w.y, before - size - 22);
+  } else section(t(lang, 'payment'), pay);
   section(t(lang, 'notes'), inv.notes ? [inv.notes] : []);
 
   // Footers on every page

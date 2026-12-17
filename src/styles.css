@@ -139,7 +139,10 @@ main { max-width: 1320px; margin: 0 auto; padding: 18px 20px 60px; }
 .pp-totals { margin-left: auto; min-width: 58%; border-collapse: collapse; margin-bottom: 14px; }
 .pp-totals td { padding: 4px 6px; color: #4b5263; }
 .pp-totals .grand td { font-weight: 700; color: #1b1f29; background: #f1f4fc; font-size: 13.5px; }
-.pp-pay { margin: 12px 0; }
+.pp-pay { margin: 12px 0; overflow: hidden; }
+.pp-qr { float: right; margin: 0 0 6px 12px; width: 96px; text-align: center; }
+.pp-qr svg { width: 96px; height: 96px; display: block; }
+.pp-qr figcaption { font-size: 9.5px; color: #6b7280; line-height: 1.2; }
 .pp-foot { border-top: 1px solid #e5e7ee; margin-top: 18px; padding-top: 8px; }
 .stamp { position: absolute; top: -14px; left: 50%; translate: -50% 0; display: flex; flex-direction: column; align-items: center; padding: 6px 12px; border-radius: 8px; border: 2px solid; font-size: 11.5px; transform: rotate(2deg); background: #fff; }
 .stamp strong { font-size: 13px; }

@@ -60,3 +60,19 @@ describe('rules', () => {
     expect(check(inv, 'facturx').filter((i) => i.level === 'error')).toEqual([]);
   });
 });
+
+describe('EPC payment QR', () => {
+  it('encodes a SEPA transfer for EUR invoices only', async () => {
+    const { epcPayload, qrMatrix } = await import('../src/core/epc');
+    const inv = SAMPLES[1]!.make();
+    const p = epcPayload(inv)!;
+    const lines = p.split('\n');
+    expect(lines.slice(0, 4)).toEqual(['BCD', '002', '1', 'SCT']);
+    expect(lines[6]).toBe('DE02120300000000202051');
+    expect(lines[7]).toBe(`EUR${totals(inv).payable.toFixed(2)}`);
+    expect(lines.at(-1)).toBe('RE-2026-0917');
+    expect(qrMatrix(p).length).toBeGreaterThan(20);
+    inv.currency = 'USD';
+    expect(epcPayload(inv)).toBeNull();
+  });
+});
