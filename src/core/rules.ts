@@ -89,7 +89,7 @@ class Collector {
 }
 
 function partyBasics(c: Collector, p: Party, who: 'seller' | 'buyer') {
-  const Who = who === 'seller' ? 'Your (seller)' : "The buyer's";
+  const Who = who === 'seller' ? 'Your business' : "The buyer's";
   c.need(!blank(p.name), who === 'seller' ? 'BR-06' : 'BR-07', `${who}.name`, `${Who} name is missing.`);
   c.need(!blank(p.address.country), who === 'seller' ? 'BR-09' : 'BR-11', `${who}.address.country`, `${Who} country is missing.`);
   if (p.address.country && !CL.COUNTRY.has(p.address.country)) c.add('BR-CL-14', `${who}.address.country`, `"${p.address.country}" is not a valid country code.`);

@@ -41,9 +41,23 @@ self.addEventListener('fetch', (e) => {
   };
 }
 
+/** The strict Content-Security-Policy goes into the built page only (the dev server needs inline scripts). */
+function csp(): Plugin {
+  return {
+    name: 'billingua-csp',
+    apply: 'build',
+    transformIndexHtml(html) {
+      return html.replace(
+        '<meta charset="UTF-8" />',
+        `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />`,
+      );
+    },
+  };
+}
+
 export default defineConfig({
   base: './',
-  plugins: [preact(), offline()],
+  plugins: [preact(), offline(), csp()],
   build: {
     target: 'es2022',
     sourcemap: false,
