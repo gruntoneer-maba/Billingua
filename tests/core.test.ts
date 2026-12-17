@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import { amt, round, totals } from '../src/core/calc';
+import { FORMAT_LIST } from '../src/core/formats';
+import { parseInvoiceXml, toXml } from '../src/core/io';
+import { normalize } from '../src/core/model';
+import { beEnterpriseValid, check, checkStatedTotals, glnValid, ibanValid } from '../src/core/rules';
+import { SAMPLES } from '../src/core/samples';
+
+describe('calc', () => {
+  it('rounds half away from zero without float noise', () => {
+    expect(round(1.005)).toBe(1.01);
+    expect(round(-1.005)).toBe(-1.01);
+    expect(round(2.675)).toBe(2.68);
+    expect(amt(0.1 + 0.2)).toBe('0.30');
+  });
+  it('builds a VAT breakdown per category and rate', () => {
+    const t = totals(SAMPLES[1]!.make());
+    expect(t.groups.map((g) => `${g.category}${g.rate}`)).toEqual(['S19', 'S7']);
+    expect(t.lineTotal).toBe(32 * 110 + 3 * 45 + 79.8);
+    expect(t.tax).toBe(round(round((3520 + 135) * 0.19) + round(79.8 * 0.07)));
+  });
+});
+
+describe('checksums', () => {
+  it('validates IBAN, GLN and Belgian enterprise numbers', () => {
+    expect(ibanValid('DE02 1203 0000 0000 2020 51')).toBe(true);
+    expect(ibanValid('DE02120300000000202052')).toBe(false);
+    expect(glnValid('4000001123452')).toBe(true);
+    expect(glnValid('4000001123453')).toBe(false);
+    expect(beEnterpriseValid('0412345614')).toBe(true);
+    expect(beEnterpriseValid('0412345679')).toBe(false);
+  });
+});
+
+describe('round trip', () => {
+  for (const s of SAMPLES)
+    for (const f of FORMAT_LIST)
+      it(`${s.id} survives ${f.id}`, () => {
+        const inv = s.make();
+        const p = parseInvoiceXml(toXml(inv, f.id));
+        expect(p.format).toBe(f.id);
+        expect(p.warnings).toEqual([]);
+        expect(checkStatedTotals(p.invoice, p.stated)).toEqual([]);
+        // Writing the re-read invoice again gives identical XML.
+        expect(toXml(normalize(p.invoice), f.id)).toBe(toXml(inv, f.id));
+      });
+});
+
+describe('rules', () => {
+  it('samples are clean in every format', () => {
+    for (const s of SAMPLES) for (const f of FORMAT_LIST) expect(check(s.make(), f.id).filter((i) => i.level === 'error'), `${s.id}/${f.id}`).toEqual([]);
+  });
+  it('points at the fields to fix', () => {
+    const inv = SAMPLES[1]!.make();
+    inv.buyerReference = '';
+    inv.seller.contactPhone = '';
+    const ids = check(inv, 'xrechnung-ubl').map((i) => `${i.id}@${i.field}`);
+    expect(ids).toContain('BR-DE-15@buyerReference');
+    expect(ids).toContain('BR-DE-6@seller.contactPhone');
+    expect(check(inv, 'facturx').filter((i) => i.level === 'error')).toEqual([]);
+  });
+});

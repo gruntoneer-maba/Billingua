@@ -1,6 +1,7 @@
 import { amt, effectiveRate, lineNet, num, totals } from './calc';
 import { FORMATS, type FormatId } from './formats';
 import { emptyInvoice, emptyLine, emptyParty, type Invoice, type Party, type VatCategory } from './model';
+import type { Stated } from './rules';
 import { all, at, attr, el, kids, numVal, serialize, val, type XNode } from './xml';
 
 const NS = {
@@ -184,8 +185,8 @@ export function toCII(inv: Invoice, format: FormatId): string {
         ram(
           'SpecifiedTradeSettlementHeaderMonetarySummation',
           ram('LineTotalAmount', amt(t.lineTotal)),
-          t.charges ? ram('ChargeTotalAmount', amt(t.charges)) : null,
-          t.allowances ? ram('AllowanceTotalAmount', amt(t.allowances)) : null,
+          inv.allowancesCharges.some((a) => a.charge) ? ram('ChargeTotalAmount', amt(t.charges)) : null,
+          inv.allowancesCharges.some((a) => !a.charge) ? ram('AllowanceTotalAmount', amt(t.allowances)) : null,
           ram('TaxBasisTotalAmount', amt(t.taxExclusive)),
           ramA('TaxTotalAmount', { currencyID: inv.currency }, amt(t.tax)),
           ram('GrandTotalAmount', amt(t.taxInclusive)),
@@ -243,7 +244,7 @@ function readParty(e: Element | null): Party {
   return p;
 }
 
-export function fromCII(doc: Document): { invoice: Invoice; customization: string; warnings: string[] } {
+export function fromCII(doc: Document): { invoice: Invoice; customization: string; warnings: string[]; stated: Stated } {
   const r = doc.documentElement;
   const inv = emptyInvoice();
   const warnings: string[] = [];
@@ -341,5 +342,14 @@ export function fromCII(doc: Document): { invoice: Invoice; customization: strin
       mime: attr(d, 'AttachmentBinaryObject', 'mimeCode'),
       data: val(d, 'AttachmentBinaryObject').replace(/\s+/g, ''),
     }));
-  return { invoice: inv, customization: val(r, 'ExchangedDocumentContext/GuidelineSpecifiedDocumentContextParameter/ID'), warnings };
+  const ms = at(st, 'SpecifiedTradeSettlementHeaderMonetarySummation');
+  const taxEl = all(ms, 'TaxTotalAmount').find((x) => x.getAttribute('currencyID') === inv.currency) ?? at(ms, 'TaxTotalAmount');
+  const stated: Stated = {
+    lineTotal: numVal(ms, 'LineTotalAmount'),
+    taxExclusive: numVal(ms, 'TaxBasisTotalAmount'),
+    tax: Number((taxEl?.textContent ?? '0').trim()) || 0,
+    taxInclusive: numVal(ms, 'GrandTotalAmount'),
+    payable: numVal(ms, 'DuePayableAmount') - numVal(ms, 'RoundingAmount'),
+  };
+  return { invoice: inv, customization: val(r, 'ExchangedDocumentContext/GuidelineSpecifiedDocumentContextParameter/ID'), warnings, stated };
 }

@@ -1,6 +1,7 @@
 import { amt, effectiveRate, lineNet, num, totals } from './calc';
 import { FORMATS, type FormatId } from './formats';
 import { emptyInvoice, emptyLine, emptyParty, type Invoice, type Party, type VatCategory } from './model';
+import type { Stated } from './rules';
 import { all, at, attr, el, kids, numVal, serialize, val, type XNode } from './xml';
 
 const NS_INV = 'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2';
@@ -25,11 +26,11 @@ function taxCategory(tag: 'TaxCategory' | 'ClassifiedTaxCategory', cat: VatCateg
   );
 }
 
-function party(p: Party, seller: boolean): XNode {
+function party(p: Party, seller: boolean, creditorId = ''): XNode {
   return cac(
     'Party',
     p.endpoint.id ? cbc('EndpointID', { schemeID: p.endpoint.scheme }, p.endpoint.id) : null,
-    // A seller/buyer identifier is not separately modelled; the legal registration doubles as one only when it has a scheme.
+    seller && creditorId ? cac('PartyIdentification', cbc('ID', { schemeID: 'SEPA' }, creditorId)) : null,
     p.tradingName ? cac('PartyName', cbc('Name', null, p.tradingName)) : null,
     cac(
       'PostalAddress',
@@ -94,7 +95,7 @@ export function toUBL(inv: Invoice, format: FormatId): string {
       ),
     ),
     !credit && inv.projectReference ? cac('ProjectReference', cbc('ID', null, inv.projectReference)) : null,
-    cac('AccountingSupplierParty', party(inv.seller, true)),
+    cac('AccountingSupplierParty', party(inv.seller, true, ['59', '49'].includes(p.means) ? p.creditorId : '')),
     cac('AccountingCustomerParty', party(inv.buyer, false)),
     cac(
       'Delivery',
@@ -157,8 +158,8 @@ export function toUBL(inv: Invoice, format: FormatId): string {
       cbc('LineExtensionAmount', cur, amt(t.lineTotal)),
       cbc('TaxExclusiveAmount', cur, amt(t.taxExclusive)),
       cbc('TaxInclusiveAmount', cur, amt(t.taxInclusive)),
-      t.allowances ? cbc('AllowanceTotalAmount', cur, amt(t.allowances)) : null,
-      t.charges ? cbc('ChargeTotalAmount', cur, amt(t.charges)) : null,
+      inv.allowancesCharges.some((a) => !a.charge) ? cbc('AllowanceTotalAmount', cur, amt(t.allowances)) : null,
+      inv.allowancesCharges.some((a) => a.charge) ? cbc('ChargeTotalAmount', cur, amt(t.charges)) : null,
       t.prepaid ? cbc('PrepaidAmount', cur, amt(t.prepaid)) : null,
       cbc('PayableAmount', cur, amt(t.payable)),
     ),
@@ -196,7 +197,7 @@ function readParty(e: Element | null): Party {
   p.legalId = val(e, 'PartyLegalEntity/CompanyID');
   p.legalIdScheme = attr(e, 'PartyLegalEntity/CompanyID', 'schemeID');
   if (!p.legalId) {
-    const pid = at(e, 'PartyIdentification/ID');
+    const pid = all(e, 'PartyIdentification/ID').find((x) => x.getAttribute('schemeID') !== 'SEPA');
     if (pid) {
       p.legalId = val(e, 'PartyIdentification/ID');
       p.legalIdScheme = pid.getAttribute('schemeID') ?? '';
@@ -224,7 +225,7 @@ function readParty(e: Element | null): Party {
   return p;
 }
 
-export function fromUBL(doc: Document): { invoice: Invoice; customization: string; warnings: string[] } {
+export function fromUBL(doc: Document): { invoice: Invoice; customization: string; warnings: string[]; stated: Stated } {
   const r = doc.documentElement;
   const credit = r.localName === 'CreditNote';
   const inv = emptyInvoice();
@@ -272,7 +273,7 @@ export function fromUBL(doc: Document): { invoice: Invoice; customization: strin
       .map((n) => (n.textContent ?? '').trim())
       .join('\n'),
     mandateRef: val(pm, 'PaymentMandate/ID'),
-    creditorId: '',
+    creditorId: val(r, 'AccountingSupplierParty/Party/PartyIdentification/ID[@schemeID=SEPA]'),
     debitedAccount: val(pm, 'PaymentMandate/PayerFinancialAccount/ID'),
   };
   if (all(r, 'PaymentMeans').length > 1) warnings.push('Only the first payment method was imported.');
@@ -320,5 +321,14 @@ export function fromUBL(doc: Document): { invoice: Invoice; customization: strin
       mime: attr(d, 'Attachment/EmbeddedDocumentBinaryObject', 'mimeCode'),
       data: val(d, 'Attachment/EmbeddedDocumentBinaryObject').replace(/\s+/g, ''),
     }));
-  return { invoice: inv, customization: val(r, 'CustomizationID'), warnings };
+  const lmt = at(r, 'LegalMonetaryTotal');
+  const taxTotal = all(r, 'TaxTotal').find((x) => attr(x, 'TaxAmount', 'currencyID') === inv.currency) ?? at(r, 'TaxTotal');
+  const stated: Stated = {
+    lineTotal: numVal(lmt, 'LineExtensionAmount'),
+    taxExclusive: numVal(lmt, 'TaxExclusiveAmount'),
+    tax: numVal(taxTotal, 'TaxAmount'),
+    taxInclusive: numVal(lmt, 'TaxInclusiveAmount'),
+    payable: numVal(lmt, 'PayableAmount') - numVal(lmt, 'PayableRoundingAmount'),
+  };
+  return { invoice: inv, customization: val(r, 'CustomizationID'), warnings, stated };
 }

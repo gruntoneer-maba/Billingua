@@ -14,7 +14,7 @@ for m in re.finditer(r'<assert\s+test="(.*?)"\s+id="(BR-CL-\d+)"', src, re.S):
     lists = re.findall(r"contains\(\s*'\s([^']+?)\s'\s*,", test)
     if not lists:
         continue
-    codes = max(lists, key=len).split()
+    codes = sorted({c for l in lists for c in l.split()}, key=lambda c: (len(c), c)) if rid == 'BR-CL-01' else max(lists, key=len).split()
     out.append(f"/** {rid} */")
     out.append(f"export const {want[rid]}: ReadonlySet<string> = new Set('{' '.join(codes)}'.split(' '));")
     want.pop(rid)

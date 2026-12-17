@@ -1,6 +1,7 @@
 import { fromCII, toCII } from './cii';
 import { detectFormat, FORMATS, type FormatId, type Syntax } from './formats';
 import type { Invoice } from './model';
+import type { Stated } from './rules';
 import { fromUBL, toUBL } from './ubl';
 import { parseXml } from './xml';
 
@@ -15,6 +16,7 @@ export interface Parsed {
   format: FormatId | null;
   formatName: string;
   warnings: string[];
+  stated: Stated;
   xml: string;
 }
 
@@ -36,5 +38,5 @@ export function parseInvoiceXml(xml: string): Parsed {
     throw new Error(`This XML is not an e-invoice Billingua understands (root element <${root.localName}>). Supported: UBL 2.1 Invoice/CreditNote and UN/CEFACT CII.`);
   }
   const d = detectFormat(syntax, r.customization);
-  return { invoice: r.invoice, syntax, customization: r.customization, format: d.id, formatName: d.name, warnings: r.warnings, xml };
+  return { invoice: r.invoice, syntax, customization: r.customization, format: d.id, formatName: d.name, warnings: r.warnings, stated: r.stated, xml };
 }
