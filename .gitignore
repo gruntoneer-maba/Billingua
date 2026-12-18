@@ -3,3 +3,6 @@ dist/
 *.log
 .DS_Store
 tools/cache/
+server/web/
+server/release/
+server/*.syso

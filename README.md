@@ -1,12 +1,17 @@
 # Billingua
 
-**Free, private e-invoicing in the browser.** Create, check, open and convert the structured e-invoices that Germany, France, Belgium and a growing list of countries now require: **Factur-X / ZUGFeRD**, **XRechnung** and **Peppol BIS Billing 3.0**.
+**Free, private e-invoicing in the browser.** Create, check, open and convert the structured e-invoices that Germany, France, Belgium and a growing list of countries now require: **Factur-X / ZUGFeRD**, **XRechnung**, **Peppol BIS Billing 3.0**, Poland's **KSeF FA(3)** and Italy's **FatturaPA**. The app speaks English, German, French, Spanish, Italian, Dutch, Polish and Portuguese.
 
 - **Nothing leaves your device.** There is no server, account or tracking. Drafts, your own details and the invoice library live in the browser (localStorage + IndexedDB).
 - **Checks against the real rules while you type.** EN 16931, Peppol BIS 3.0 (including its Dutch and German national rules) and XRechnung 3.0, in plain language, with a link to the field that needs fixing.
 - **Factur-X PDFs that pass validation.** PDF/A-3b with the CII XML embedded, XMP metadata and an sRGB output intent. Printed in English, German, French, Dutch, Spanish or Italian.
 - **Open anything.** Drop a UBL or CII XML file, or a Factur-X/ZUGFeRD PDF. Billingua extracts the XML, recalculates the totals, runs the checks and converts it to any other format.
+- **Turns old PDF invoices into e-invoices**, reading the text on your device.
 - **Works offline** as an installable web app.
+
+## Install
+
+Install Billingua as a server on Windows or Linux (one download, starts with the computer, open it from any device on your network). See **[INSTALL.md](INSTALL.md)**.
 
 ## Quality bar
 
