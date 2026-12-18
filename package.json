@@ -1,7 +1,7 @@
 {
   "name": "billingua",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Free, private, in-browser e-invoice studio: create, open, check and convert Factur-X/ZUGFeRD, XRechnung and Peppol BIS invoices.",
   "license": "MIT",
   "type": "module",
