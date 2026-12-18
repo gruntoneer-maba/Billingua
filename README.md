@@ -49,4 +49,6 @@ node tests/e2e/flow.mjs && node tests/e2e/phone.mjs     # browser flows (Playwri
 
 National clearance systems (Italy SDI, Poland KSeF, Romania, Greece, Hungary), Peppol PINT variants, and sending over the Peppol network (that needs an access point; Billingua produces the file).
 
+Billingua is released under the MIT licence (see `LICENSE`).
+
 Fonts: IBM Plex Sans, SIL Open Font License (`src/assets/fonts/OFL.txt`).

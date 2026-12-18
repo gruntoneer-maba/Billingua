@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "description": "Free, private, in-browser e-invoice studio: create, open, check and convert Factur-X/ZUGFeRD, XRechnung and Peppol BIS invoices.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
