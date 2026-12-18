@@ -11,7 +11,7 @@ rm -rf server/web server/release && mkdir -p server/release
 cp -r dist server/web
 
 cd server
-export CGO_ENABLED=0 GOTOOLCHAIN=local
+export CGO_ENABLED=0 GOTOOLCHAIN=auto # go.mod pins the Go release (security fixes); auto fetches it if missing
 WINRES=$(command -v go-winres || echo "$(go env GOPATH)/bin/go-winres")
 if [ -x "$WINRES" ]; then
   "$WINRES" simply --arch amd64,arm64 --icon ../public/icon-512.png --manifest cli \
