@@ -12,7 +12,7 @@ Your invoices never go to the server. Each browser keeps its own invoices, so us
 
 ## Downloads
 
-The downloads are on the repository's **Releases** page. Pick the one for your computer:
+Pick the download for your computer. If no release has been published yet, build all four with `sh server/build.sh` (see [For developers](#for-developers)).
 
 | Computer | Download |
 |---|---|
